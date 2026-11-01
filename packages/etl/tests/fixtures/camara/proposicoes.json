@@ -1,0 +1,52 @@
+{
+  "dados": [
+    {
+      "id": 2649499,
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2649499",
+      "siglaTipo": "PL",
+      "codTipo": 139,
+      "numero": 5689,
+      "ano": 2026,
+      "ementa": "Acrescenta o art. 203-A ao Decreto-Lei nº 2.848, de 7 de dezembro de 1940 (Código Penal), para tipificar a discriminação por voto ou convicção política no trabalho e na atividade econômica, e altera o art. 1º da Lei nº 9.029, de 13 de abril de 1995, para incluir o voto e a convicção política entre os motivos de discriminação vedados nas relações de trabalho.",
+      "dataApresentacao": "2026-10-29T09:52"
+    },
+    {
+      "id": 2643776,
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2643776",
+      "siglaTipo": "PL",
+      "codTipo": 139,
+      "numero": 5076,
+      "ano": 2026,
+      "ementa": "Institui a Lei de Proteção da Soberania Econômica Nacional contra a Aplicação Extraterritorial de Medidas Estrangeiras, dispõe sobre a proteção das pessoas submetidas à jurisdição brasileira contra medidas coercitivas unilaterais incompatíveis com o ordenamento jurídico nacional, e dá outras providências.",
+      "dataApresentacao": "2026-08-14T10:28"
+    },
+    {
+      "id": 2643283,
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2643283",
+      "siglaTipo": "PL",
+      "codTipo": 139,
+      "numero": 5042,
+      "ano": 2026,
+      "ementa": "Determina que as despesas de capital e parcela das despesas custeadas com receitas próprias de autarquias federais não sejam alcançadas pelo mecanismo de limitação de empenho e movimentação financeira previsto na LRF, e não sejam incluídas na base de cálculo e nos limites estabelecidos no Novo Arcabouço Fiscal para as despesas primárias do Governo Federal.",
+      "dataApresentacao": "2026-08-12T17:56"
+    }
+  ],
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/proposicoes?idDeputadoAutor=141464&itens=100&ordem=DESC&ordenarPor=id"
+    },
+    {
+      "rel": "next",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/proposicoes?idDeputadoAutor=141464&ordem=DESC&ordenarPor=id&pagina=2&itens=100"
+    },
+    {
+      "rel": "first",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/proposicoes?idDeputadoAutor=141464&ordem=DESC&ordenarPor=id&pagina=1&itens=100"
+    },
+    {
+      "rel": "last",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/proposicoes?idDeputadoAutor=141464&ordem=DESC&ordenarPor=id&pagina=13&itens=100"
+    }
+  ]
+}

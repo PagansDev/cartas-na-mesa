@@ -1,0 +1,34 @@
+{
+  "dados": [
+    {
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/160508",
+      "nome": "Afonso Florence",
+      "codTipo": 10000,
+      "tipo": "Deputado(a)",
+      "ordemAssinatura": 31,
+      "proponente": 1
+    },
+    {
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/204495",
+      "nome": "Airton Faleiro",
+      "codTipo": 10000,
+      "tipo": "Deputado(a)",
+      "ordemAssinatura": 43,
+      "proponente": 1
+    },
+    {
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/204501",
+      "nome": "Alencar Santana",
+      "codTipo": 10000,
+      "tipo": "Deputado(a)",
+      "ordemAssinatura": 18,
+      "proponente": 1
+    }
+  ],
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2649499/autores"
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "dados": {
+    "id": "2535328-47",
+    "uri": "https://dadosabertos.camara.leg.br/api/v2/votacoes/2535328-47",
+    "data": "2025-10-30",
+    "dataHoraRegistro": "2025-10-30T15:37:24",
+    "siglaOrgao": "PLEN",
+    "uriOrgao": "https://dadosabertos.camara.leg.br/api/v2/orgaos/180",
+    "idOrgao": 180,
+    "uriEvento": "https://dadosabertos.camara.leg.br/api/v2/eventos/80073",
+    "idEvento": 80073,
+    "descricao": "Aprovada a Redação Final, assinada pelo Deputado Fernando Coelho Filho.",
+    "aprovacao": 1,
+    "descUltimaAberturaVotacao": "Votação da Redação Final.",
+    "dataHoraUltimaAberturaVotacao": "2025-10-30T15:37:09",
+    "ultimaApresentacaoProposicao": {
+      "dataHoraRegistro": null,
+      "descricao": null,
+      "uriProposicaoCitada": null
+    },
+    "efeitosRegistrados": [],
+    "objetosPossiveis": [
+      {
+        "id": 2579710,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579710",
+        "siglaTipo": "EMA",
+        "codTipo": 608,
+        "numero": 1,
+        "ano": 0,
+        "ementa": "Altera a Lei nº 9.478, de 6 de agosto de 1997, a Lei nº 10.438, de 26 de abril de 2002, a Lei nº 12.304, de 2 de agosto de 2010, a Lei nº 12.351, de 22 de dezembro de 2010, e a Lei nº 14.182, de 12 de julho de 2021.",
+        "dataApresentacao": "2025-10-30T15:33"
+      },
+      {
+        "id": 2579698,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579698",
+        "siglaTipo": "RPD",
+        "codTipo": 890,
+        "numero": 8,
+        "ano": 0,
+        "ementa": "Requerimento Procedimental Genérico",
+        "dataApresentacao": "2025-10-30T14:53"
+      },
+      {
+        "id": 2579628,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579628",
+        "siglaTipo": "RPD",
+        "codTipo": 1054,
+        "numero": 7,
+        "ano": 0,
+        "ementa": "Votação Nominal do Destaque de Emenda - MPV 1304/2025-Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:38"
+      },
+      {
+        "id": 2579600,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579600",
+        "siglaTipo": "DTQ",
+        "codTipo": 1011,
+        "numero": 8,
+        "ano": 0,
+        "ementa": "Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:32"
+      },
+      {
+        "id": 2579624,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579624",
+        "siglaTipo": "RPD",
+        "codTipo": 1054,
+        "numero": 6,
+        "ano": 0,
+        "ementa": "Votação Nominal do Destaque de Emenda - MPV 1304/2025-Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:32"
+      },
+      {
+        "id": 2579596,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579596",
+        "siglaTipo": "DTQ",
+        "codTipo": 1011,
+        "numero": 7,
+        "ano": 0,
+        "ementa": "Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:31"
+      },
+      {
+        "id": 2579617,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579617",
+        "siglaTipo": "RPD",
+        "codTipo": 1054,
+        "numero": 5,
+        "ano": 0,
+        "ementa": "Votação Nominal do Destaque de Emenda - MPV 1304/2025-Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:31"
+      },
+      {
+        "id": 2579586,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579586",
+        "siglaTipo": "DTQ",
+        "codTipo": 1011,
+        "numero": 6,
+        "ano": 0,
+        "ementa": "Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:31"
+      },
+      {
+        "id": 2579466,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579466",
+        "siglaTipo": "DTQ",
+        "codTipo": 1011,
+        "numero": 5,
+        "ano": 0,
+        "ementa": "Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:27"
+      },
+      {
+        "id": 2579471,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579471",
+        "siglaTipo": "RPD",
+        "codTipo": 1054,
+        "numero": 4,
+        "ano": 0,
+        "ementa": "Votação Nominal do Destaque de Emenda - MPV 1304/2025-Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:27"
+      },
+      {
+        "id": 2579478,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579478",
+        "siglaTipo": "PAR",
+        "codTipo": 187,
+        "numero": 1,
+        "ano": 0,
+        "ementa": "PARECER (CN) Nº 1, DE 2025,  Da COMISSÃO MISTA DA MEDIDA PROVISÓRIA N° 1304, DE 2025, sobre a Medida Provisória n° 1304, de 2025, que Altera a Lei nº 9.478, de 6 de agosto de 1997, a Lei nº 10.438, de 26 de abril de 2002, a Lei\nnº 12.304, de 2 de agosto de 2010, a Lei nº 12.351, de 22 de dezembro de 2010, e a Lei nº 14.182, de 12 de julho de 2021.",
+        "dataApresentacao": "2025-10-30T14:26"
+      },
+      {
+        "id": 2579390,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579390",
+        "siglaTipo": "MSC",
+        "codTipo": 134,
+        "numero": 917,
+        "ano": 2025,
+        "ementa": "Nos termos do art. 62 da Constituição, submeto à elevada deliberação de Vossas Excelências o texto da Medida Provisória n° 1.304, de 11 de julho de 2025, que \"Altera a Lei n° 9.478, de 6 de agosto de 1997, a Lei n° 10.438, de 26 de abril de 2002, a Lei n° 12.304, de 2 de agosto de 2010, a Lei n° 12.351, de 22 de dezembro de 2010, e a Lei n° 14.182, de 12 de julho de 2021.\".",
+        "dataApresentacao": "2025-10-30T14:17"
+      },
+      {
+        "id": 2579314,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579314",
+        "siglaTipo": "DTQ",
+        "codTipo": 846,
+        "numero": 4,
+        "ano": 0,
+        "ementa": "Destaque para Votação em Separado - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:16"
+      },
+      {
+        "id": 2579288,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579288",
+        "siglaTipo": "DTQ",
+        "codTipo": 846,
+        "numero": 3,
+        "ano": 0,
+        "ementa": "Destaque para Votação em Separado - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:07"
+      },
+      {
+        "id": 2579291,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579291",
+        "siglaTipo": "RPD",
+        "codTipo": 1053,
+        "numero": 3,
+        "ano": 0,
+        "ementa": "Votação Nominal do Destaque para Votação em Separado - MPV 1304/2025-Destaque para Votação em Separado - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:07"
+      },
+      {
+        "id": 2579268,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579268",
+        "siglaTipo": "DTQ",
+        "codTipo": 1011,
+        "numero": 2,
+        "ano": 0,
+        "ementa": "Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:06"
+      },
+      {
+        "id": 2579271,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579271",
+        "siglaTipo": "RPD",
+        "codTipo": 1054,
+        "numero": 2,
+        "ano": 0,
+        "ementa": "Votação Nominal do Destaque de Emenda - MPV 1304/2025-Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T14:06"
+      },
+      {
+        "id": 2579256,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579256",
+        "siglaTipo": "DTQ",
+        "codTipo": 1011,
+        "numero": 1,
+        "ano": 0,
+        "ementa": "Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T13:46"
+      },
+      {
+        "id": 2579260,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2579260",
+        "siglaTipo": "RPD",
+        "codTipo": 1054,
+        "numero": 1,
+        "ano": 0,
+        "ementa": "Votação Nominal do Destaque de Emenda - MPV 1304/2025-Destaque de Emenda - MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T13:46"
+      },
+      {
+        "id": 2581379,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2581379",
+        "siglaTipo": "RDF",
+        "codTipo": 197,
+        "numero": 1,
+        "ano": 0,
+        "ementa": "Redação Final ao MPV 1304/2025",
+        "dataApresentacao": "2025-10-30T00:00"
+      },
+      {
+        "id": 2538222,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2538222",
+        "siglaTipo": "DOC",
+        "codTipo": 1033,
+        "numero": 824,
+        "ano": 2025,
+        "ementa": "Constituição de Comissões Mistas e calendários de tramitação das Medidas Provisórias OS 1304 e 1305 de 2025.",
+        "dataApresentacao": "2025-07-18T11:34"
+      }
+    ],
+    "proposicoesAfetadas": [
+      {
+        "id": 2535328,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2535328",
+        "siglaTipo": "MPV",
+        "codTipo": 291,
+        "numero": 1304,
+        "ano": 2025,
+        "ementa": "Altera a Lei nº 9.478, de 6 de agosto de 1997, a Lei nº 10.438, de 26 de abril de 2002, a Lei nº 12.304, de 2 de agosto de 2010, a Lei nº 12.351, de 22 de dezembro de 2010, e a Lei nº 14.182, de 12 de julho de 2021.",
+        "dataApresentacao": "2025-07-11T00:00"
+      }
+    ]
+  },
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/votacoes/2535328-47"
+    }
+  ]
+}

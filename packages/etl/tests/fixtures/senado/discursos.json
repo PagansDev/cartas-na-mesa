@@ -1,0 +1,111 @@
+{
+  "DiscursosParlamentar": {
+    "noNamespaceSchemaLocation": "https://legis.senado.leg.br/dadosabertos/dados/DiscursosParlamentarv5.xsd",
+    "Metadados": {
+      "Versao": "01/11/2026 11:41:18",
+      "VersaoServico": "5",
+      "DataVersaoServico": "2021-06-29",
+      "DescricaoDataSet": "Discursos do Parlamentar. Se não informar o período, serão retornados os discursos dos últimos 30 dias."
+    },
+    "Parlamentar": {
+      "IdentificacaoParlamentar": {
+        "CodigoParlamentar": "825",
+        "CodigoPublicoNaLegAtual": "859",
+        "NomeParlamentar": "Paulo Paim",
+        "NomeCompletoParlamentar": "Paulo Renato Paim",
+        "SexoParlamentar": "Masculino",
+        "FormaTratamento": "Senador ",
+        "UrlFotoParlamentar": "http://www.senado.leg.br/senadores/img/fotos-oficiais/senador825.jpg",
+        "UrlPaginaParlamentar": "http://www25.senado.leg.br/web/senadores/senador/-/perfil/825",
+        "EmailParlamentar": "sen.paulopaim@senado.leg.br",
+        "SiglaPartidoParlamentar": "PT",
+        "UfParlamentar": "RS"
+      },
+      "Pronunciamentos": {
+        "Pronunciamento": [
+          {
+            "CodigoPronunciamento": "519677",
+            "TipoUsoPalavra": {
+              "Codigo": "4819",
+              "Sigla": "DIS",
+              "Descricao": "Discurso",
+              "IndicadorAtivo": "Sim"
+            },
+            "DataPronunciamento": "2025-12-17",
+            "SiglaPartidoParlamentarNaData": "PT",
+            "UfParlamentarNaData": "RS",
+            "SiglaCasaPronunciamento": "SF",
+            "NomeCasaPronunciamento": "Senado Federal",
+            "TextoResumo": "Exaltação à aprovação, pela CCJ, da PEC no.148/2025, de autoria de S. Exa. e outros Senadores, que reduz a jornada de trabalho semanal de 44 para 36 horas semanais, de forma gradual.",
+            "Indexacao": "ANALISE, APROVAÇÃO, Comissão de Constituição, Justiça e Cidadania (CCJ), PROPOSTA DE EMENDA A CONSTITUIÇÃO (PEC), APRESENTAÇÃO, ORADOR, REDUÇÃO, JORNADA DE TRABALHO, RELATORIO, GARANTIA, PROGRESSÃO, ALTERAÇÃO, SEGURANÇA JURIDICA, ADAPTAÇÃO, NATUREZA ECONOMICA, AJUSTE, REGULAMENTAÇÃO, ORGANIZAÇÃO INTERNACIONAL DO TRABALHO (OIT), CONSEQUENCIA, MELHORIA, OFERTA, EMPREGO, SAUDE MENTAL, TRABALHADOR, VALORIZAÇÃO, TRABALHO, MULHER, INCENTIVO, IGUALDADE, NATUREZA SOCIAL.",
+            "UrlTexto": "https://www25.senado.leg.br/web/atividade/pronunciamentos/-/p/texto/519677",
+            "UrlTextoBinario": "https://legis.senado.gov.br/disse/dadosabertos/arquivoTextoPronunciamento/519677",
+            "SessaoPlenaria": {
+              "CodigoSessao": "526732",
+              "SiglaCasaSessao": "SF",
+              "NomeCasaSessao": "Senado Federal",
+              "CodigoSessaoLegislativa": "873",
+              "SiglaTipoSessao": "DOR",
+              "NumeroSessao": "198",
+              "DataSessao": "2025-12-17",
+              "HoraInicioSessao": "14:00:00"
+            },
+            "Publicacoes": {
+              "Publicacao": [
+                {
+                  "DescricaoVeiculoPublicacao": "DSF",
+                  "DataPublicacao": "2025-12-18",
+                  "NumeroPagInicioPublicacao": "25",
+                  "NumeroPagFimPublicacao": "28",
+                  "IndicadorRepublicacao": "Não",
+                  "UrlDiario": "http://legis.senado.leg.br/diarios/BuscaDiario?tipDiario=1&datDiario=18/12/2025&paginaDireta=25"
+                }
+              ]
+            }
+          },
+          {
+            "CodigoPronunciamento": "519286",
+            "TipoUsoPalavra": {
+              "Codigo": "4819",
+              "Sigla": "DIS",
+              "Descricao": "Discurso",
+              "IndicadorAtivo": "Sim"
+            },
+            "DataPronunciamento": "2025-12-16",
+            "SiglaPartidoParlamentarNaData": "PT",
+            "UfParlamentarNaData": "RS",
+            "SiglaCasaPronunciamento": "SF",
+            "NomeCasaPronunciamento": "Senado Federal",
+            "TextoResumo": "Registro da aprovação do Projeto de Lei Complementar no.125/2022, que institui o Código de Defesa do Contribuinte. Críticas à sonegação, às desonerações excessivas e à desvinculação da receita da União. Valorização do Samu como serviço essencial do SUS, com defesa de investimentos, valorização dos profissionais e rejeição a cortes ou privatização.",
+            "Indexacao": "DISCURSO, PROJETO DE LEI COMPLEMENTAR (PLP), ALTERAÇÃO, CODIGO CIVIL, INTERRUPÇÃO, PRESCRIÇÃO, PENHORA, ARRESTO, SEQUESTRO, BENS PENHORAVEIS, EXECUÇÃO, ATO EXTRAJUDICIAL, LEI FEDERAL, ESTATUTO, ORDEM DOS ADVOGADOS DO BRASIL (OAB), COBRANÇA, CONTRIBUIÇÃO, ANUIDADE, MULTA, TITULO EXECUTIVO EXTRAJUDICIAL, EXECUÇÃO FISCAL, CODIGO TRIBUTARIO NACIONAL, SUSPENSÃO, EXIGIBILIDADE, EXTINÇÃO, CREDITO TRIBUTARIO, ARBITRAGEM, TRANSAÇÃO, MEDIAÇÃO, PROCEDIMENTO ADMINISTRATIVO, CONSULTA, TRIBUTAÇÃO, LANÇAMENTO, SANÇÃO, MORA, PAGAMENTO, ADMINISTRAÇÃO, MATERIA TRIBUTARIA, FISCALIZAÇÃO, CRIAÇÃO, LEI COMPLEMENTAR, CODIGO, DEFESA, CONTRIBUINTE, NORMAS GERAIS, DIREITOS, GARANTIA, DEVERES, PROCEDIMENTO, RELAÇÃO JURIDICA, FAZENDA PUBLICA, UNIÃO FEDERAL, ESTADOS, DISTRITO FEDERAL (DF), MUNICIPIOS, CONSELHO, ATIVIDADE PROFISSIONAL, AÇÃO JUDICIAL, DIVIDA ATIVA, REQUISITOS, TERMO, INSCRIÇÃO, EMBARGOS, CRITICA, SONEGAÇÃO FISCAL, PROBLEMA, PREVIDENCIA SOCIAL.",
+            "UrlTexto": "https://www25.senado.leg.br/web/atividade/pronunciamentos/-/p/texto/519286",
+            "UrlTextoBinario": "https://legis.senado.gov.br/disse/dadosabertos/arquivoTextoPronunciamento/519286",
+            "SessaoPlenaria": {
+              "CodigoSessao": "526731",
+              "SiglaCasaSessao": "SF",
+              "NomeCasaSessao": "Senado Federal",
+              "CodigoSessaoLegislativa": "873",
+              "SiglaTipoSessao": "DOR",
+              "NumeroSessao": "197",
+              "DataSessao": "2025-12-16",
+              "HoraInicioSessao": "14:00:00"
+            },
+            "Publicacoes": {
+              "Publicacao": [
+                {
+                  "DescricaoVeiculoPublicacao": "DSF",
+                  "DataPublicacao": "2025-12-17",
+                  "NumeroPagInicioPublicacao": "49",
+                  "NumeroPagFimPublicacao": "52",
+                  "IndicadorRepublicacao": "Não",
+                  "UrlDiario": "http://legis.senado.leg.br/diarios/BuscaDiario?tipDiario=1&datDiario=17/12/2025&paginaDireta=49"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "UrlGlossario": "http://legis.senado.leg.br/dadosabertos/senador/"
+    }
+  }
+}

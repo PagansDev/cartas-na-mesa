@@ -1,0 +1,396 @@
+{
+  "id": 663587,
+  "codigoMateria": 73682,
+  "identificacao": "PLS 169/2005",
+  "sigla": "PLS",
+  "descricaoSigla": "Projeto de Lei do Senado",
+  "numero": "169",
+  "ano": 2005,
+  "objetivo": "Iniciadora",
+  "casaIdentificadora": "SF",
+  "siglaEnteIdentificador": "SF",
+  "identificacaoExterna": {},
+  "conteudo": {
+    "id": 663592,
+    "idTipo": 11,
+    "siglaTipo": "NORMA_GERAL",
+    "tipo": "Norma Geral",
+    "ementa": "Altera dispositivo da Lei nº 10.741, de 1º de outubro de 2003, que dispõe sobre o Estatuto do Idoso e dá outras providências.",
+    "tipoNormaIndicada": "LEI",
+    "codigoAssuntoEspecifico": 145,
+    "assuntoEspecifico": "Família, proteção a crianças, adolescentes, mulheres e idosos",
+    "codigoAssuntoGeral": 84,
+    "assuntoGeral": "Social"
+  },
+  "documento": {
+    "id": 663593,
+    "siglaTipo": "PROJETO_LEI_ORDINARIA",
+    "tipo": "Projeto de Lei Ordinária",
+    "dataApresentacao": "2005-05-12",
+    "dataLeitura": "2005-05-12",
+    "indexacao": "ALTERAÇÃO, NORMA JURIDICA, LEI FEDERAL, ESTATUTO DO IDOSO, DISPOSITIVOS, FIXAÇÃO, FACULTATIVIDADE, INCLUSÃO, DIREITOS, PESSOA FISICA, APOSENTADO, BENEFICIO PREVIDENCIARIO, PENSÃO PREVIDENCIARIA, LIMITAÇÃO, SALARIO MINIMO, FAMILIA, ACUMULO, PERCEPÇÃO, LEI ORGANICA DA ASSISTENCIA SOCIAL, BENEFICIO DE PRESTAÇÃO CONTINUADA.",
+    "url": "https://legis.senado.gov.br/sdleg-getter/dadosabertos/documento/b0c1de09-792a-4654-890a-d0e0abd295ea",
+    "autoria": [
+      {
+        "autor": "Paulo Paim",
+        "sexo": "M",
+        "siglaTipo": "SENADOR",
+        "descricaoTipo": "SENADOR",
+        "ordem": 1,
+        "outrosAutoresNaoInformados": "Não",
+        "codigoParlamentar": 825,
+        "uf": "RS",
+        "siglaPartido": "PT",
+        "partido": "Partido dos Trabalhadores",
+        "siglaCargo": "SENADOR",
+        "cargo": "Senador",
+        "idEnte": 1,
+        "siglaEnte": "SF",
+        "casaEnte": "SF",
+        "ente": "Senado Federal"
+      }
+    ],
+    "resumoAutoria": "Senador Paulo Paim (PT/RS)"
+  },
+  "tramitando": "Não",
+  "dataInicioEfetivo": "2005-05-12",
+  "situacaoAtual": "ARQUIVADA AO FINAL DA LEGISLATURA",
+  "siglaSituacaoAtual": "ARQVD",
+  "dataSituacaoAtual": "2022-12-22",
+  "classificacoes": [
+    {
+      "codigo": 33809378,
+      "descricao": "Idosos",
+      "descricaoHierarquia": "Política Social / Proteção Social / Idosos"
+    }
+  ],
+  "autoriaIniciativa": [
+    {
+      "autor": "Paulo Paim",
+      "sexo": "M",
+      "siglaTipo": "SENADOR",
+      "descricaoTipo": "SENADOR",
+      "ordem": 1,
+      "outrosAutoresNaoInformados": "Não",
+      "codigoParlamentar": 825,
+      "uf": "RS",
+      "siglaPartido": "PT",
+      "partido": "Partido dos Trabalhadores",
+      "siglaCargo": "SENADOR",
+      "cargo": "Senador",
+      "idEnte": 1,
+      "siglaEnte": "SF",
+      "casaEnte": "SF",
+      "ente": "Senado Federal"
+    }
+  ],
+  "idProcessoCasaInicial": 663587,
+  "identificacaoProcessoInicial": "PLS 169/2005",
+  "siglaCasaIniciadora": "SF",
+  "comissaoMpv": "{}",
+  "despachos": [
+    {
+      "id": 7800216,
+      "data": "2008-11-06",
+      "siglaTipoMotivacao": "NAO_CATEGORIZADO",
+      "tipoMotivacao": "Motivação não categorizada",
+      "cancelado": "Não",
+      "encontroLegislativo": {
+        "colegiado": {}
+      },
+      "providencias": [
+        {
+          "id": 7545304,
+          "tipo": "ANALISE",
+          "descricao": "Análise",
+          "ordem": 1,
+          "analiseTempo": "SUCESSIVA",
+          "analiseConteudo": null,
+          "reexame": "Não",
+          "unidadesDestinatarias": [
+            {
+              "ordem": 1,
+              "tipoAnaliseDeliberacao": "TERMINATIVA",
+              "observacao": "Despacho Inicial",
+              "colegiado": {
+                "codigo": 834,
+                "sigla": "CDH",
+                "casa": "SF",
+                "nome": "Comissão de Direitos Humanos e Legislação Participativa"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7806929,
+      "data": "2009-03-24",
+      "siglaTipoMotivacao": "APROV_REQ",
+      "tipoMotivacao": "Aprovação de requerimento",
+      "cancelado": "Não",
+      "encontroLegislativo": {
+        "colegiado": {}
+      },
+      "providencias": [
+        {
+          "id": 7568428,
+          "tipo": "ANALISE",
+          "descricao": "Análise",
+          "ordem": 1,
+          "analiseTempo": "SUCESSIVA",
+          "analiseConteudo": null,
+          "reexame": "Não",
+          "unidadesDestinatarias": [
+            {
+              "ordem": 1,
+              "tipoAnaliseDeliberacao": "TERMINATIVA",
+              "colegiado": {
+                "codigo": 834,
+                "sigla": "CDH",
+                "casa": "SF",
+                "nome": "Comissão de Direitos Humanos e Legislação Participativa"
+              }
+            },
+            {
+              "ordem": 2,
+              "tipoAnaliseDeliberacao": "NAO_TERMINATIVA",
+              "colegiado": {
+                "codigo": 34,
+                "sigla": "CCJ",
+                "casa": "SF",
+                "nome": "Comissão de Constituição, Justiça e Cidadania"
+              }
+            },
+            {
+              "ordem": 3,
+              "tipoAnaliseDeliberacao": "NAO_TERMINATIVA",
+              "colegiado": {
+                "codigo": 38,
+                "sigla": "CAE",
+                "casa": "SF",
+                "nome": "Comissão de Assuntos Econômicos"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "autuacoes": [
+    {
+      "numero": 1,
+      "descricao": "Autuação Principal",
+      "idEnteControleAtual": 55299,
+      "siglaEnteControleAtual": "COARQ",
+      "nomeEnteControleAtual": "Coordenação de Arquivo",
+      "situacoes": [
+        {
+          "idTipo": 87,
+          "sigla": "AGDREL",
+          "descricao": "AGUARDANDO DESIGNAÇÃO DO RELATOR",
+          "inicio": "2005-05-13",
+          "fim": "2005-05-17",
+          "colegiado": {},
+          "enteAdministrativo": {
+            "id": 3947422,
+            "casa": "SF",
+            "sigla": "CDH",
+            "nome": "Comissão de Direitos Humanos e Legislação Participativa"
+          }
+        },
+        {
+          "idTipo": 91,
+          "sigla": "RELATOR",
+          "descricao": "MATÉRIA COM A RELATORIA",
+          "inicio": "2005-05-17",
+          "fim": "2006-05-24",
+          "colegiado": {},
+          "enteAdministrativo": {
+            "id": 3947422,
+            "casa": "SF",
+            "sigla": "CDH",
+            "nome": "Comissão de Direitos Humanos e Legislação Participativa"
+          }
+        },
+        {
+          "idTipo": 87,
+          "sigla": "AGDREL",
+          "descricao": "AGUARDANDO DESIGNAÇÃO DO RELATOR",
+          "inicio": "2006-05-24",
+          "fim": "2006-05-31",
+          "colegiado": {},
+          "enteAdministrativo": {
+            "id": 3947422,
+            "casa": "SF",
+            "sigla": "CDH",
+            "nome": "Comissão de Direitos Humanos e Legislação Participativa"
+          }
+        }
+      ],
+      "informesLegislativos": [
+        {
+          "id": 1156072,
+          "data": "2005-05-12 00:00:01",
+          "colegiado": {},
+          "enteAdministrativo": {
+            "id": 7217797,
+            "casa": "SF",
+            "sigla": "PLEG",
+            "nome": "PROTOCOLO LEGISLATIVO"
+          },
+          "descricao": "Este processo contém 04 (quatro)  folhas numeradas e rubricadas.\nÀ CDH."
+        },
+        {
+          "id": 1156073,
+          "data": "2005-05-12 00:00:02",
+          "colegiado": {},
+          "enteAdministrativo": {
+            "id": 7217796,
+            "casa": "SF",
+            "sigla": "ATA-PLEN",
+            "nome": "SUBSECRETARIA DE ATA - PLENÁRIO"
+          },
+          "descricao": "Leitura.\nÀ Comissão de Direitos Humanos e Legislação Participativa, em decisão terminativa, onde poderá receber emendas pelo prazo de cinco dias úteis, após sua publicação e distribuição em avulsos.\n\nAo Pleg, com destino à CDH.\n",
+          "documentosAssociados": [
+            {
+              "id": 663593,
+              "tipo": "Projeto de Lei Ordinária",
+              "siglaTipo": "PROJETO_LEI_ORDINARIA",
+              "identificacao": "Texto inicial - PLS 169/2005",
+              "descricao": "Altera dispositivo da Lei nº 10.741, de 1º de outubro de 2003, que dispõe sobre o Estatuto do Idoso e dá outras providências.",
+              "data": "2005-05-12T00:00:00",
+              "autoria": "Senador Paulo Paim (PT/RS)",
+              "url": "https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/b0c1de09-792a-4654-890a-d0e0abd295ea"
+            },
+            {
+              "id": 4497395,
+              "tipo": "Legislação citada",
+              "siglaTipo": "LEGISLACAO_CITADA",
+              "identificacao": "Legislação citada",
+              "data": "2005-05-12T00:00:00",
+              "autoria": "Autoria não registrada.",
+              "url": "https://legis.senado.leg.br/sdleg-getter/dadosabertos/documento/bf054ea8-bced-4e4c-84b2-1001d3dfd8ec"
+            }
+          ]
+        },
+        {
+          "id": 1156074,
+          "data": "2005-05-13 00:00:01",
+          "colegiado": {},
+          "enteAdministrativo": {
+            "id": 3947422,
+            "casa": "SF",
+            "sigla": "CDH",
+            "nome": "Comissão de Direitos Humanos e Legislação Participativa"
+          },
+          "descricao": "Recebido nesta CDH, em 13/05/2005.\n\nAguardando designação de Relator.",
+          "idSituacaoIniciada": 87,
+          "siglaSituacaoIniciada": "AGDREL"
+        }
+      ],
+      "movimentacoes": [
+        {
+          "id": 8340159,
+          "dataEnvio": "2016-01-04 21:23:03",
+          "enteOrigem": {
+            "id": 13530,
+            "casa": "SF",
+            "sigla": "SACAE",
+            "nome": "Secretaria de Apoio à Comissão de Assuntos Econômicos"
+          },
+          "dataRecebimento": null,
+          "enteDestino": {
+            "id": 5348041,
+            "casa": "SF",
+            "sigla": "GSRJUC",
+            "nome": "Gabinete do Senador Romero Jucá"
+          },
+          "colegiadoDestino": {}
+        },
+        {
+          "id": 9268488,
+          "dataEnvio": "2016-01-04 21:23:03",
+          "enteOrigem": {
+            "id": 13530,
+            "casa": "SF",
+            "sigla": "SACAE",
+            "nome": "Secretaria de Apoio à Comissão de Assuntos Econômicos"
+          },
+          "dataRecebimento": null,
+          "enteDestino": {
+            "id": 5348041,
+            "casa": "SF",
+            "sigla": "GSRJUC",
+            "nome": "Gabinete do Senador Romero Jucá"
+          },
+          "colegiadoDestino": {}
+        },
+        {
+          "id": 8340161,
+          "dataEnvio": "2018-12-18 17:35:12",
+          "enteOrigem": {
+            "id": 13530,
+            "casa": "SF",
+            "sigla": "SACAE",
+            "nome": "Secretaria de Apoio à Comissão de Assuntos Econômicos"
+          },
+          "dataRecebimento": "2018-12-19 10:05:23",
+          "enteDestino": {
+            "id": 55312,
+            "casa": "SF",
+            "sigla": "SLSF",
+            "nome": "Secretaria Legislativa do Senado Federal"
+          },
+          "colegiadoDestino": {
+            "codigo": 1998,
+            "casa": "SF",
+            "sigla": "PLEN",
+            "nome": "Plenário do Senado Federal"
+          }
+        }
+      ]
+    }
+  ],
+  "ordensDoDia": [
+    {
+      "codigoSessao": 19984,
+      "dataSessao": "2007-12-11T14:00:00",
+      "casaSessao": "SF",
+      "codigoSessaoLegislativa": 838,
+      "siglaTipoSessao": "DOR",
+      "numeroSessao": "229 ",
+      "tipoApreciacao": "Discussão, em turno único",
+      "resultado": "Não houve deliberação."
+    },
+    {
+      "codigoSessao": 19981,
+      "dataSessao": "2007-12-12T14:00:00",
+      "casaSessao": "SF",
+      "codigoSessaoLegislativa": 838,
+      "siglaTipoSessao": "DOR",
+      "numeroSessao": "232 ",
+      "tipoApreciacao": "Discussão, em turno único",
+      "resultado": "Não houve deliberação."
+    },
+    {
+      "codigoSessao": 19985,
+      "dataSessao": "2007-12-13T14:00:00",
+      "casaSessao": "SF",
+      "codigoSessaoLegislativa": 838,
+      "siglaTipoSessao": "DOR",
+      "numeroSessao": "233 ",
+      "tipoApreciacao": "Discussão, em turno único",
+      "resultado": "Não houve deliberação."
+    }
+  ],
+  "deliberacao": {
+    "data": "2022-12-23",
+    "siglaTipo": "ARQUIVADO_FIM_LEGISLATURA",
+    "tipoDeliberacao": "Arquivada ao final da Legislatura (art. 332 do RISF)",
+    "idDestino": 4,
+    "siglaDestino": "ARQUIVO",
+    "destino": "Ao arquivo"
+  },
+  "normaGerada": {}
+}

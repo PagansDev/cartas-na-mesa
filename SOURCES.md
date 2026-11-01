@@ -1,0 +1,168 @@
+# Fontes de dados
+
+Resultado da Etapa 0: cada endpoint do HANDSOFF testado contra a API real. Validação feita em
+**2026-11-01**. As respostas usadas estão em `packages/etl/tests/fixtures/` (veja o README de lá).
+
+Parlamentares de referência, sorteados com `random.Random(20261101)` sobre a lista atual ordenada
+por ID:
+
+| Casa | Parlamentar | ID oficial |
+| --- | --- | --- |
+| Câmara | José Airton Félix Cirilo (PT-CE) | `141464` |
+| Senado | Paulo Paim (PT-RS) | `825` |
+
+## Divergências em relação ao HANDSOFF
+
+1. **Senado:** `/senador/{codigo}/autorias` e `/senador/{codigo}/votacoes` estão *deprecated*
+   (`Deprecation: 2025-03-18`, `Sunset: 2026-02-01`). Ainda respondem, mas o sunset já passou.
+   Substitutos: `/processo?codigoParlamentarAutor=` e `/votacao?codigoParlamentar=`.
+2. **Câmara, despesas:** `/deputados/{id}/despesas?ano=2025` devolve **0 registros** sem erro.
+   O filtro `ano` só funciona junto com `idLegislatura` (`?idLegislatura=57&ano=2025`).
+3. **Câmara, votações:** `/votacoes` não aceita intervalo maior que **3 meses** (HTTP 400).
+4. **Senado, despesas:** a cota parlamentar (CEAPS) não está na API legislativa, e sim na API
+   administrativa, em `adm.senado.gov.br`.
+5. **Ausência em votação não tem o mesmo formato nas duas casas** (ver "Impacto no modelo de dados").
+6. **TSE:** já existem os dados das eleições de **2026**, e o mandato atual termina em
+   31/01/2027 (ver "Pontos em aberto").
+
+## Câmara dos Deputados
+
+- **Base:** `https://dadosabertos.camara.leg.br/api/v2`, JSON com `Accept: application/json`.
+- **Envelope:** `{"dados": ..., "links": [...]}`. Listas trazem `x-total-count` e `Link`
+  (`self`, `next`, `first`, `last`).
+- **Paginação:** `pagina` + `itens`. O máximo efetivo de `itens` **varia por endpoint**:
+  `/votacoes` corta em 100 sem avisar; `/deputados` aceitou 1000 e devolveu os 513. Siga sempre o
+  `rel="next"` em vez de calcular páginas.
+- **Limites e estabilidade:** não há cabeçalho de rate limit, mas toda resposta traz
+  `retry-after: 30`. Consultas pesadas sem cache levam de 10 a 15s, e o upstream corta em ~15s com
+  **HTTP 504** `upstream request timeout`. Aconteceu duas vezes seguidas em
+  `/deputados/{id}/discursos?idLegislatura=57`, e a terceira tentativa respondeu em 1s. Retry com
+  backoff é obrigatório.
+- **Cache HTTP:** `cache-control: public, max-age` de 360 a 3600s, conforme o endpoint.
+
+| Endpoint | Status | Observações |
+| --- | --- | --- |
+| `/deputados` | ✅ | 513 em exercício. Campos: `id`, `nome`, `siglaPartido`, `siglaUf`, `idLegislatura` (57), `urlFoto`, `email`. |
+| `/deputados/{id}` | ✅ | Inclui **`cpf` em claro**: fazer hash na ingestão. `ultimoStatus` traz partido/UF atuais, `situacao`, `condicaoEleitoral`. |
+| `/deputados/{id}/historico` | ✅ | Mudanças de status, partido e mandato (16 registros para o deputado de referência). Útil para quem trocou de partido. |
+| `/deputados/{id}/despesas` | ⚠️ | Use `idLegislatura` (+ `ano`/`mes` opcionais). Sem `idLegislatura` volta vazio. Cada item tem `urlDocumento` (PDF da nota), que serve de `source_url`. `cnpjCpfFornecedor` pode ser CPF de pessoa física. |
+| `/deputados/{id}/discursos` | ✅ | Filtro por `dataInicio`/`dataFim` ou `idLegislatura`. Sem filtro, só os mais recentes. Vem com `transcricao` completa; `sumario`, `keywords` e `urlTexto` vêm `null`. 46 discursos do deputado de referência na legislatura 57. |
+| `/deputados/{id}/eventos` | ✅ | Eventos (sessões, reuniões) dos quais o deputado participou. |
+| `/deputados/{id}/orgaos` | ✅ | Comissões e cargos, com `dataInicio`/`dataFim`. |
+| `/proposicoes?idDeputadoAutor={id}` | ✅ | Inclui coautoria. Filtros: `siglaTipo`, `ano`, `dataApresentacaoInicio`. 1229 no total (desde 2007), 355 desde 2023-02-01. |
+| `/proposicoes/{id}` | ✅ | `statusProposicao` traz a situação e a tramitação atuais. |
+| `/proposicoes/{id}/autores` | ✅ | `ordemAssinatura` + `proponente`. **`proponente=1` também para coautores**: o autor principal é `ordemAssinatura == 1`. |
+| `/proposicoes/{id}/temas` | ⚠️ | Funciona, mas proposições recentes ainda **não têm tema** (lista vazia). `relevancia` veio sempre 0. Ex.: tema 72 = "Homenagens e Datas Comemorativas" (peso 0 no HANDSOFF). |
+| `/proposicoes/{id}/tramitacoes` | ✅ | Histórico de etapas, para calcular "Avanço". |
+| `/referencias/proposicoes/codTema` | ✅ | 32 temas oficiais (`cod`, `sigla`, `nome`, `descricao`): base do `theme_map.yaml`. |
+| `/votacoes` | ⚠️ | Máximo de 3 meses por consulta, 100 itens por página. Mistura plenário e comissões (`siglaOrgao`). `proposicaoObjeto` costuma vir `null`; a proposição está em `/votacoes/{id}` → `proposicoesAfetadas`. |
+| `/votacoes/{id}/votos` | ✅ | **Só existe em votação nominal.** Simbólicas devolvem lista vazia. Lista **só quem votou**, não os ausentes. |
+| `/votacoes/{id}/orientacoes` | ✅ | Orientação por partido/bloco. Vazia em votação simbólica. |
+| `/eventos/{id}/deputados` | ✅ | Deputados presentes no evento: base para presença em sessões. |
+
+**Arquivos em lote** (todos testados, HTTP 200, CSV em UTF-8 com BOM, separador `;`). Base:
+`https://dadosabertos.camara.leg.br/arquivos/{conjunto}/{formato}/{conjunto}-{ano}.{formato}`,
+com formatos `csv` e `json`.
+
+| Conjunto | 2025 | Uso |
+| --- | --- | --- |
+| `votacoesVotos` | 58 MB | Todos os votos nominais do ano |
+| `votacoes`, `votacoesProposicoes`, `votacoesOrientacoes` | 16 MB (json), 5 MB, 1 MB | Votações e o que foi votado |
+| `proposicoes`, `proposicoesAutores`, `proposicoesTemas` | 90 MB, 39 MB, 5 MB | Proposições, autoria e temas |
+| `eventos`, `eventosPresencaDeputados` | 2 MB, 17 MB | Sessões e presença |
+| Cota parlamentar: `https://www.camara.leg.br/cotas/Ano-{ano}.csv.zip` | 7 MB | Despesas de todos os deputados |
+
+Recomendação: carga inicial pelos arquivos em lote, e API só para detalhes e atualizações
+incrementais. Para 513 deputados isso reduz milhares de requisições a poucos downloads por ano.
+
+## Senado Federal
+
+- **Base:** `https://legis.senado.leg.br/dadosabertos`. A especificação OpenAPI 3.1 está em
+  `/dadosabertos/v3/api-docs` e marca o que é *deprecated*.
+- **Formato:** JSON por `Accept: application/json` ou sufixo `.json`. Os dois funcionam.
+- **Limite documentado:** mais de **10 req/s** gera HTTP 429; sob demanda alta, HTTP 503. A doc
+  pede para evitar horários redondos (00:00, 01:15...) no agendamento.
+- **Endpoints obsoletos** respondem com cabeçalhos `Deprecation`, `Sunset` e
+  `Link: <...>; rel="successor"`. O coletor deve registrar alerta quando vir `Sunset`.
+- **Dois estilos de resposta:** os serviços antigos (`/senador/...`) vêm em envelope XML
+  convertido (`{"DetalheParlamentar": {"Metadados": ..., "Parlamentar": ...}}`, números como
+  string). Os novos (`/processo`, `/votacao`) devolvem **lista JSON pura, sem paginação**, com
+  tipos nativos.
+- **Datas:** `/senador/{codigo}/discursos` usa `AAAAMMDD`; `/processo` e `/votacao` usam
+  `AAAA-MM-DD`.
+
+| Endpoint | Status | Observações |
+| --- | --- | --- |
+| `/senador/lista/atual` | ✅ | 81 senadores. `IdentificacaoParlamentar.CodigoParlamentar` é o ID oficial. |
+| `/senador/{codigo}` | ✅ | Dados básicos, foto, partido/UF. Sem CPF. |
+| `/senador/{codigo}/mandatos` | ✅ | Mandatos e legislaturas, com suplentes. |
+| `/senador/{codigo}/autorias` | ❌ deprecated | Usar `/processo?codigoParlamentarAutor=`. |
+| `/senador/{codigo}/votacoes` | ❌ deprecated | Usar `/votacao?codigoParlamentar=`. |
+| `/senador/{codigo}/discursos` | ✅ | **No máximo 1 ano por consulta**; sem datas, últimos 30 dias. Traz `TextoResumo`, `Indexacao`, `UrlTexto` e `TipoUsoPalavra`. 135 pronunciamentos do senador de referência em 2025. |
+| `/discurso/texto-integral/{codigoPronunciamento}` | não testado | Texto completo em txt, para a classificação por LLM. |
+| `/processo?codigoParlamentarAutor={c}` | ✅ | Exige pelo menos um filtro (ver doc); `dataInicioApresentacao`/`dataFim...` com no máximo 1 ano. Com `tramitouLegislaturaAtual=S`: 1141 processos (1,2 MB, 3,5s). `autoria` é texto livre e inclui coautoria (Paim é o primeiro autor em 588 dos 1141). `siglaTipoDeliberacao` serve para "Avanço" (`APROVADA_NO_PLENARIO`, `APROVADA_EM_COMISSAO_TERMINATIVA`...). |
+| `/processo/{id}` | ✅ | `autoriaIniciativa[]` com `ordem` e `codigoParlamentar`: o autor principal é `ordem == 1`. `classificacoes[]` traz o tema hierárquico (ex.: "Política Social / Proteção Social / Idosos"). |
+| `/processo/assuntos` | ✅ | 65 assuntos (geral/específico): base do mapeamento de temas do Senado. |
+| `/votacao?codigoParlamentar={c}` | ✅ | Filtros: `dataInicio`/`dataFim`, `codigoSessao`, `idProcesso`. Lista **todos os 81** na votação, com motivo da ausência. Votação secreta só traz totais. |
+| `/plenario/lista/tiposComparecimento` | não testado | Tabela dos códigos de comparecimento (`AP`, `LS`, `P-NRV`...). |
+
+Códigos de voto vistos numa sessão: `Sim`, `Abstenção`, `AP` (Atividade parlamentar),
+`LS` (Licença saúde), `P-NRV` (Presente – Não registrou voto), `Presidente (art. 51 RISF)`.
+
+**Cota parlamentar (CEAPS):** `https://adm.senado.gov.br/adm-dadosabertos/api/v1/senadores/despesas_ceaps/{ano}`.
+Lista JSON com todos os senadores do ano (23.850 registros, ~10 MB em 2025). Liga pelo
+`codSenador`. `cpfCnpj` pode ser CPF de pessoa física. Não há link de documento por despesa: o
+`source_url` é a URL do conjunto.
+
+## TSE
+
+- **Portal:** CKAN em `https://dadosabertos.tse.jus.br/api/3/action/package_show?id=candidatos-{ano}`.
+- **Arquivos:** `https://cdn.tse.jus.br/estatistica/sead/odsele/{conjunto}/{conjunto}_{ano}.zip`,
+  com um CSV por UF + `BRASIL` e um `leiame.pdf`. O ZIP é **regerado com frequência** (o de 2022
+  tinha `Last-Modified` de hoje): guarde o `Last-Modified` junto do `fetched_at`.
+- **Formato confirmado:** latin-1 (ISO-8859-1), separador `;`, todos os campos entre aspas, CRLF,
+  decimal com vírgula (`5658,38`). Valor ausente vem como `#NULO` ou `#NE`.
+
+| Conjunto | Status | Observações |
+| --- | --- | --- |
+| `consulta_cand` | ✅ | 50 colunas. `SQ_CANDIDATO` é a chave dentro da eleição. **`NR_CPF_CANDIDATO` vem em claro** em 2022 e 2026. Também vêm `NR_TITULO_ELEITORAL_CANDIDATO` e `DS_EMAIL`, que não devem ser guardados. |
+| `consulta_cand_complementar` | ✅ | `DS_DETALHE_SITUACAO_CAND` (DEFERIDO/INDEFERIDO/RENÚNCIA), situação de julgamento, cassação e diploma. |
+| `bem_candidato` | ✅ | Liga por `SQ_CANDIDATO`. `VR_BEM_CANDIDATO` com vírgula decimal. |
+| `motivo_cassacao` | não baixado | Existe para 2018, 2022 e 2026. |
+| `certidao_criminal` (2026) | ⛔ não usar | Certidões incluem **processos em andamento**: usar viola o princípio 2. |
+
+**Cruzamento:** o hash do CPF de `/deputados/{id}` bateu com o de `consulta_cand_2022` para o
+deputado de referência. Cruzar só por nome **não funciona**: "José Airton Félix Cirilo" na Câmara
+vs "JOSE AIRTON FELIX CIRILO DA SILVA" no TSE, e há outros "Airton" candidatos no CE. O Senado não
+expõe CPF; para senadores, o caminho é nome civil + UF + cargo, com conferência manual dos casos
+ambíguos.
+
+**Inelegibilidade:** nenhum campo diz "inelegível" de forma direta. `INDEFERIDO` cobre motivos
+diversos (até documentação faltando), então **não pode ser lido como inelegibilidade**. Pelo
+princípio 2, inelegibilidade e condenações seguem por curadoria manual com link para a decisão.
+
+## Impacto no modelo de dados
+
+- **`votes.voto = ausente`:** no Senado vem explícito, com motivo. Na Câmara precisa ser
+  derivado: deputados em exercício na data da votação menos os que constam em `/votos`. Isso
+  depende do histórico de exercício (`/deputados/{id}/historico`), por causa de suplentes e
+  licenças. Proposta: guardar o motivo (`AP`, `LS`...) num campo `motivo_ausencia` em vez de
+  colapsar tudo em "ausente".
+- **`proposition_authors.proponente_principal`:** vem de `ordemAssinatura == 1` (Câmara) ou
+  `autoriaIniciativa.ordem == 1` (Senado), nunca de `proponente`.
+- **`proposition_themes`:** são duas taxonomias diferentes (32 temas da Câmara × classificações
+  hierárquicas do Senado). O `theme_map.yaml` precisa mapear as duas para as 8 áreas. Proposições
+  sem tema ainda são comuns e devem contar como "sem classificação", não como área nenhuma.
+- **`votings.relevante`:** a Câmara mistura plenário e comissões em `/votacoes`. Votações
+  simbólicas não têm voto individual e ficam fora de "participação".
+- **`source_url` de despesa:** a Câmara tem PDF por nota; o Senado só a URL do conjunto anual.
+
+## Pontos em aberto
+
+- **Transição de legislatura.** As eleições de outubro de 2026 já aconteceram e a legislatura
+  58 (2027–2031) começa em **01/02/2027**. O deputado de referência saiu como **suplente** em 2026.
+  O MVP precisa decidir: publicar a legislatura 57 como retrato fechado, preparar a 58 desde já,
+  ou as duas. Isso também pesa no risco de "período eleitoral" do HANDSOFF.
+- **Senadores x TSE sem CPF:** definir a regra de desempate e a revisão manual.
+- **Volume de discursos para o LLM:** Senado ~135/ano por senador ativo, Câmara ~17/ano no
+  deputado de referência. Estimar custo antes da Etapa 5.

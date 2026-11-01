@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "A diferença entre as datas não pode ser maior que 3 meses",
+  "instance": "/api/v2/votacoes"
+}

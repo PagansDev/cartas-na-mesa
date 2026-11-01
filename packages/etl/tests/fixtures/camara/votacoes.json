@@ -1,0 +1,61 @@
+{
+  "dados": [
+    {
+      "id": "2539184-30",
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/votacoes/2539184-30",
+      "data": "2025-10-15",
+      "dataHoraRegistro": "2025-11-12T13:24:24",
+      "siglaOrgao": "CAPADR",
+      "uriOrgao": "https://dadosabertos.camara.leg.br/api/v2/orgaos/2001",
+      "uriEvento": "https://dadosabertos.camara.leg.br/api/v2/eventos/79703",
+      "proposicaoObjeto": null,
+      "uriProposicaoObjeto": null,
+      "descricao": "Aprovado o Parecer.",
+      "aprovacao": 1
+    },
+    {
+      "id": "2536816-29",
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/votacoes/2536816-29",
+      "data": "2025-10-15",
+      "dataHoraRegistro": "2025-11-12T13:24:20",
+      "siglaOrgao": "CAPADR",
+      "uriOrgao": "https://dadosabertos.camara.leg.br/api/v2/orgaos/2001",
+      "uriEvento": "https://dadosabertos.camara.leg.br/api/v2/eventos/79703",
+      "proposicaoObjeto": null,
+      "uriProposicaoObjeto": null,
+      "descricao": "Aprovado o Parecer.",
+      "aprovacao": 1
+    },
+    {
+      "id": "2535045-28",
+      "uri": "https://dadosabertos.camara.leg.br/api/v2/votacoes/2535045-28",
+      "data": "2025-10-15",
+      "dataHoraRegistro": "2025-11-12T13:24:14",
+      "siglaOrgao": "CAPADR",
+      "uriOrgao": "https://dadosabertos.camara.leg.br/api/v2/orgaos/2001",
+      "uriEvento": "https://dadosabertos.camara.leg.br/api/v2/eventos/79703",
+      "proposicaoObjeto": null,
+      "uriProposicaoObjeto": null,
+      "descricao": "Aprovado o Parecer.",
+      "aprovacao": 1
+    }
+  ],
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/votacoes?dataInicio=2025-10-01&dataFim=2025-10-31&itens=100"
+    },
+    {
+      "rel": "next",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/votacoes?dataInicio=2025-10-01&dataFim=2025-10-31&pagina=2&itens=100"
+    },
+    {
+      "rel": "first",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/votacoes?dataInicio=2025-10-01&dataFim=2025-10-31&pagina=1&itens=100"
+    },
+    {
+      "rel": "last",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/votacoes?dataInicio=2025-10-01&dataFim=2025-10-31&pagina=19&itens=100"
+    }
+  ]
+}

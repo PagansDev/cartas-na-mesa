@@ -1,0 +1,85 @@
+{
+  "dados": [
+    {
+      "tipoVoto": "Sim",
+      "dataRegistroVoto": "2025-10-30T15:17:52",
+      "deputado_": {
+        "id": 141408,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/141408",
+        "nome": "Cleber Verde",
+        "siglaPartido": "MDB",
+        "uriPartido": "https://dadosabertos.camara.leg.br/api/v2/partidos/36899",
+        "siglaUf": "MA",
+        "idLegislatura": 57,
+        "urlFoto": "https://www.camara.leg.br/internet/deputado/bandep/141408.jpg",
+        "email": "dep.cleberverde@camara.leg.br"
+      }
+    },
+    {
+      "tipoVoto": "Sim",
+      "dataRegistroVoto": "2025-10-30T15:17:52",
+      "deputado_": {
+        "id": 220527,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/220527",
+        "nome": "Jack Rocha",
+        "siglaPartido": "PT",
+        "uriPartido": "https://dadosabertos.camara.leg.br/api/v2/partidos/36844",
+        "siglaUf": "ES",
+        "idLegislatura": 57,
+        "urlFoto": "https://www.camara.leg.br/internet/deputado/bandep/220527.jpg",
+        "email": "dep.jackrocha@camara.leg.br"
+      }
+    },
+    {
+      "tipoVoto": "Não",
+      "dataRegistroVoto": "2025-10-30T15:17:48",
+      "deputado_": {
+        "id": 204508,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/204508",
+        "nome": "Igor Timo",
+        "siglaPartido": "PSD",
+        "uriPartido": "https://dadosabertos.camara.leg.br/api/v2/partidos/36834",
+        "siglaUf": "MG",
+        "idLegislatura": 57,
+        "urlFoto": "https://www.camara.leg.br/internet/deputado/bandep/204508.jpg",
+        "email": "dep.igortimo@camara.leg.br"
+      }
+    },
+    {
+      "tipoVoto": "Sim",
+      "dataRegistroVoto": "2025-10-30T15:17:47",
+      "deputado_": {
+        "id": 204445,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/204445",
+        "nome": "Fernando Mineiro",
+        "siglaPartido": "PT",
+        "uriPartido": "https://dadosabertos.camara.leg.br/api/v2/partidos/36844",
+        "siglaUf": "RN",
+        "idLegislatura": 57,
+        "urlFoto": "https://www.camara.leg.br/internet/deputado/bandep/204445.jpg",
+        "email": "dep.fernandomineiro@camara.leg.br"
+      }
+    },
+    {
+      "tipoVoto": "Não",
+      "dataRegistroVoto": "2025-10-30T15:17:46",
+      "deputado_": {
+        "id": 220691,
+        "uri": "https://dadosabertos.camara.leg.br/api/v2/deputados/220691",
+        "nome": "Diego Coronel",
+        "siglaPartido": "PSD",
+        "uriPartido": "https://dadosabertos.camara.leg.br/api/v2/partidos/36834",
+        "siglaUf": "BA",
+        "idLegislatura": 57,
+        "urlFoto": "https://www.camara.leg.br/internet/deputado/bandep/220691.jpg",
+        "email": "dep.diegocoronel@camara.leg.br"
+      }
+    }
+  ],
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://dadosabertos.camara.leg.br/api/v2/votacoes/2535328-36/votos"
+    }
+  ]
+}
