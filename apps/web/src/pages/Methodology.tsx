@@ -67,6 +67,12 @@ export function Methodology() {
             publica lista por sessão, então usamos as sessões que tiveram votação nominal.
           </li>
           <li>Gastos: valor da cota parlamentar por ano, comparado com a mediana da casa.</li>
+          <li>
+            Eleição: candidaturas no TSE que deram o mandato, com os bens declarados no registro (valor
+            informado pelo candidato, não de mercado). Deputados são ligados ao TSE pelo CPF, que
+            nunca é publicado; senadores, por nome, data de nascimento e UF, e na dúvida não há
+            ligação. A situação do registro não é lida como inelegibilidade.
+          </li>
           <li>Nenhum desses fatos entra sozinho no score.</li>
         </ul>
       </section>
@@ -103,6 +109,7 @@ export function Methodology() {
             0.3-etapa3 (02/11/2026): cartas reais da 57ª legislatura, Câmara e Senado, só com fatos; notas
             por área ainda não calculadas.
           </li>
+          <li>0.4-etapa4 (02/11/2026): candidaturas e bens declarados ao TSE em todas as cartas.</li>
         </ul>
       </section>
 

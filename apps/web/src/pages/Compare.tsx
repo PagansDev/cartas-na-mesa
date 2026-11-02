@@ -139,6 +139,14 @@ function Fatos({ a, b }: { a: Card; b: Card }) {
     { rotulo: 'Propostas como coautor(a)', f: (c) => formatNumber(c.proposicoes.coautoria) },
     { rotulo: 'Discursos em plenário', f: (c) => (c.discursos === null ? null : formatNumber(c.discursos)) },
     {
+      rotulo: 'Bens declarados ao TSE',
+      f: (c) => {
+        const cand = c.candidaturas?.at(-1)
+        if (cand?.bens) return `${formatBRL(cand.bens.total)} (${cand.eleicao})`
+        return cand?.declarou_bens === false ? `declarou não ter (${cand.eleicao})` : null
+      },
+    },
+    {
       rotulo: `Cota parlamentar em ${anoGasto}`,
       f: (c) => {
         const g = c.gastos.find((x) => x.ano === anoGasto)

@@ -11,7 +11,7 @@ import { AREA_COR, AREA_LABEL, CASA_LABEL, SUBINDICADOR_LABEL } from '../lib/are
 import { carregarCarta, carregarDetalhe, carregarVotacoes, IS_MOCK } from '../lib/data.ts'
 import { fillUrl, formatBRL, formatDate, formatNumber, formatPercent, hostOf } from '../lib/format.ts'
 import { notasPendentes } from '../lib/score.ts'
-import type { Area, AreaKey, Card } from '../types.ts'
+import type { Area, AreaKey, Candidatura, Card } from '../types.ts'
 import { NotFound } from './NotFound.tsx'
 
 const REPO_ISSUES = 'https://github.com/PagansDev/cartas-na-mesa/issues/new'
@@ -82,6 +82,7 @@ export function CardPage() {
         )}
 
         <MandatoInfo card={card} />
+        <Eleicao card={card} />
         <Proposicoes card={card} />
         <Votacoes card={card} />
         <Presenca card={card} />
@@ -236,6 +237,81 @@ function MandatoInfo({ card }: { card: Card }) {
       )}
       <SourceLink fonte={card.perfil} />
     </Section>
+  )
+}
+
+function Eleicao({ card }: { card: Card }) {
+  const cs = card.candidaturas
+  return (
+    <Section id="titulo-eleicao" title="Eleição (TSE)">
+      {cs == null ? (
+        <SemDado>O cruzamento com os dados do TSE ainda não foi feito para esta carta.</SemDado>
+      ) : cs.length === 0 ? (
+        <SemDado>
+          Não encontramos a candidatura nos dados do TSE. O cruzamento usa o CPF (deputados) ou nome,
+          data de nascimento e UF (senadores) e, na dúvida, prefere não ligar. Este caso pede revisão
+          manual.
+        </SemDado>
+      ) : (
+        <ul className="space-y-4">
+          {cs.map((c) => (
+            <CandidaturaInfo key={`${c.eleicao}-${c.numero}-${c.cargo}`} c={c} />
+          ))}
+        </ul>
+      )}
+      <p className="text-sm font-semibold text-muted">
+        A situação do registro não é lida como inelegibilidade: "indeferido" vai de documento faltando a
+        decisão judicial. Nada desta seção entra no score.
+      </p>
+    </Section>
+  )
+}
+
+function CandidaturaInfo({ c }: { c: Candidatura }) {
+  const tipos = c.bens ? Object.entries(c.bens.por_tipo).slice(0, 5) : []
+  const outros = c.bens ? Object.keys(c.bens.por_tipo).length - tipos.length : 0
+  return (
+    <li className="space-y-2">
+      <p className="text-sm">
+        <strong>{c.descricao_eleicao}</strong>: {c.cargo.toLowerCase()} por {c.uf}, {c.partido}, número{' '}
+        {c.numero} (na urna: {c.nome_urna})
+      </p>
+      <p className="flex flex-wrap gap-2 text-xs font-extrabold">
+        {c.resultado && <span className="rounded-full border-2 border-edge bg-paper px-2">{c.resultado}</span>}
+        {c.situacao && <span className="rounded-full border-2 border-line px-2">registro: {c.situacao.toLowerCase()}</span>}
+        <span className="rounded-full border-2 border-dashed border-line px-2 text-muted">
+          ligada por {c.cruzamento === 'cpf' ? 'CPF' : 'nome, nascimento e UF'}
+        </span>
+      </p>
+      <SourceLink fonte={c} label="Candidatura" />
+      {c.bens ? (
+        <div className="space-y-2 rounded-xl border-2 border-edge bg-paper p-3">
+          <p>
+            <span className="font-display text-2xl tabular-nums">{formatBRL(c.bens.total)}</span>{' '}
+            <span className="text-sm font-bold text-muted">
+              em {c.bens.quantidade} {c.bens.quantidade === 1 ? 'bem declarado' : 'bens declarados'}
+            </span>
+          </p>
+          <ul className="space-y-0.5 text-sm">
+            {tipos.map(([tipo, valor]) => (
+              <li key={tipo} className="flex justify-between gap-3">
+                <span className="min-w-0">{tipo}</span>
+                <span className="shrink-0 tabular-nums">{formatBRL(valor)}</span>
+              </li>
+            ))}
+            {outros > 0 && <li className="text-muted">e mais {outros} {outros === 1 ? 'tipo' : 'tipos'}</li>}
+          </ul>
+          <p className="text-xs font-semibold text-muted">
+            Valores informados pelo próprio candidato no registro, não de mercado.
+          </p>
+          <SourceLink fonte={c.bens} label="Bens" />
+        </div>
+      ) : c.declarou_bens === false ? (
+        <p className="text-sm">Declarou ao TSE não possuir bens.</p>
+      ) : (
+        <SemDado>Nenhum bem desta candidatura na base do TSE (o que não quer dizer patrimônio zero).</SemDado>
+      )}
+    </li>
   )
 }
 

@@ -89,6 +89,31 @@ export interface GastoAno extends Fonte {
   parlamentares_na_mediana: number
 }
 
+/** Bens declarados ao TSE no registro da candidatura: valor declarado, não de mercado. */
+export interface BensDeclarados extends Fonte {
+  total: number
+  quantidade: number
+  por_tipo: Record<string, number>
+}
+
+export interface Candidatura extends Fonte {
+  eleicao: number
+  descricao_eleicao: string
+  cargo: string
+  uf: string
+  numero: string
+  nome_urna: string
+  partido: string
+  /** Detalhe do registro (DEFERIDO, INDEFERIDO...). Não é lido como inelegibilidade. */
+  situacao: string | null
+  resultado: string | null
+  cruzamento: 'cpf' | 'nome_nascimento'
+  /** Resposta do candidato no registro: false = declarou não ter bens. null = não informado. */
+  declarou_bens: boolean | null
+  /** null: nenhum bem na base do TSE para esta candidatura (não quer dizer patrimônio zero). */
+  bens: BensDeclarados | null
+}
+
 /** Só condenações com trânsito em julgado ou inelegibilidade registrada (princípio 2). */
 export interface Condenacao {
   tribunal: string
@@ -114,6 +139,8 @@ export interface Card {
   /** null = não coletado (a API falhou), diferente de 0 discursos. */
   discursos: number | null
   gastos: GastoAno[]
+  /** null/ausente: TSE não cruzado neste build. Vazio: cruzado, nenhuma candidatura encontrada. */
+  candidaturas?: Candidatura[] | null
   /** Vazio = notas ainda não calculadas (Etapa 5), diferente de "dados insuficientes". */
   areas: Area[]
   /** Curadoria manual. Ausente = curadoria ainda não feita, não "nenhuma condenação". */
