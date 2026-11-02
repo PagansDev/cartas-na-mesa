@@ -218,6 +218,10 @@ compartilhado por todos os deputados.
   `MIS`, `LS`, `LP`, `NCom` são ausências, com o motivo guardado no detalhe.
 - **Presença:** o Senado não publica lista de presença por sessão (nada na OpenAPI). A carta usa as
   sessões com votação nominal e marca `base: "votacoes_nominais"`; na Câmara é `lista_presenca`.
+  A fonte de cada ano é a consulta `/votacao?dataInicio=…&dataFim=…` daquele ano.
+- **Fotos:** `UrlFotoParlamentar` vem em `http://www.senado.leg.br/...`. O mesmo endereço em
+  `https` redireciona (301) para `legis.senado.leg.br/senadores/fotos-oficiais/{codigo}`; a carta
+  grava em `https` para não virar conteúdo misto num site servido em `https`.
 - **Autor principal:** primeiro nome do campo `autoria` da lista `/processo`, comparado sem acento
   com o `NomeParlamentar`. Evita uma consulta a `/processo/{id}` por proposição.
 - **Tema das proposições** só existe em `/processo/{id}`; fica para a Etapa 5.

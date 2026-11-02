@@ -6,7 +6,6 @@ import pytest
 
 from etl.config import LEGISLATURAS
 from etl.http import Cached
-from etl.models import Fonte
 from etl.senado import api, cartas
 
 FIXTURES = Path(__file__).parent / "fixtures" / "senado"
@@ -55,7 +54,7 @@ def test_periodos_exercicio_suplente_que_volta_a_assumir():
 
 def test_votacao_lista_os_81_com_motivo(monkeypatch, uma_janela):
     responde(monkeypatch, carregar("votacao_sessao.json"))
-    tabela, votos = cartas.votacoes(None, LEG57)
+    tabela, votos, _ = cartas.votacoes(None, LEG57)
 
     assert list(tabela.itens) == ["7015"]
     assert tabela.itens["7015"].source_url.endswith("codigoSessao=513326")
@@ -66,14 +65,15 @@ def test_votacao_lista_os_81_com_motivo(monkeypatch, uma_janela):
 
 def test_presenca_pelas_votacoes_nominais(monkeypatch, uma_janela):
     responde(monkeypatch, carregar("votacao_sessao.json"))
-    _, votos = cartas.votacoes(None, LEG57)
-    pres = cartas.presenca(votos, Fonte(source_url="u", fetched_at="t"))
+    _, votos, fontes = cartas.votacoes(None, LEG57)
+    pres = cartas.presenca(votos, fontes)
 
     # Na sessão 513326: 70 Sim, 1 Abstenção, 1 presidente e 1 P-NRV estão presentes;
     # 7 em atividade parlamentar (AP) e 1 de licença saúde (LS), não.
     presentes = sum(p[0].presentes for p in pres.values())
     assert (len(pres), presentes) == (81, 73)
     assert pres["825"][0].base == "votacoes_nominais"
+    assert pres["825"][0].source_url == "u/votacao"  # a consulta do ano, não um modelo de URL
 
 
 def test_autor_principal_e_tipos_que_nao_sao_norma(monkeypatch, uma_janela):

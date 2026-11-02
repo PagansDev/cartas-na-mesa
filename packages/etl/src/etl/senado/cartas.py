@@ -80,14 +80,14 @@ def periodos_exercicio(mandatos: list[dict], leg: Legislatura, ate: date) -> lis
     return unidos
 
 
-def votacoes(fetcher: Fetcher, leg: Legislatura) -> tuple[Votacoes, pl.DataFrame]:
-    """Votações nominais do plenário e uma linha por (senador, votação)."""
+def votacoes(fetcher: Fetcher, leg: Legislatura) -> tuple[Votacoes, pl.DataFrame, dict[int, Fonte]]:
+    """Votações nominais do plenário, uma linha por (senador, votação) e a fonte de cada ano."""
     itens: dict[str, Votacao] = {}
     linhas = []
-    fetched = []
+    fontes: dict[int, Fonte] = {}
     for inicio, fim in api.janelas(leg):
         pagina = api.get(fetcher, "/votacao", {"dataInicio": inicio, "dataFim": fim})
-        fetched.append(pagina.fetched_at)
+        fontes[inicio.year] = Fonte(source_url=pagina.url, fetched_at=pagina.fetched_at)
         for v in pagina.body:
             vid = str(v["codigoSessaoVotacao"])
             itens[vid] = Votacao(
@@ -110,7 +110,7 @@ def votacoes(fetcher: Fetcher, leg: Legislatura) -> tuple[Votacoes, pl.DataFrame
                 )
     tabela = Votacoes(
         source_url=f"{api.BASE}/votacao?codigoSessao={{codigo_sessao}}",
-        fetched_at=max(fetched),
+        fetched_at=max(f.fetched_at for f in fontes.values()),
         itens=dict(sorted(itens.items(), key=lambda kv: (kv[1].data, kv[0]))),
     )
     schema = {
@@ -121,13 +121,19 @@ def votacoes(fetcher: Fetcher, leg: Legislatura) -> tuple[Votacoes, pl.DataFrame
         "voto": pl.String,
         "partido": pl.String,
     }
-    return tabela, pl.DataFrame(linhas, schema=schema)
+    return tabela, pl.DataFrame(linhas, schema=schema), fontes
 
 
-def presenca(votos: pl.DataFrame, fonte: Fonte) -> dict[str, list[PresencaAno]]:
+def _https(url: str | None) -> str | None:
+    """A API ainda manda as fotos em http; o mesmo endereço em https redireciona para a foto."""
+    return url.replace("http://", "https://", 1) if url and url.startswith("http://") else url
+
+
+def presenca(votos: pl.DataFrame, fontes: dict[int, Fonte]) -> dict[str, list[PresencaAno]]:
     """Presença nas sessões que tiveram votação nominal (o Senado não publica lista por sessão).
 
     Em exercício na sessão = aparece em alguma votação dela; presente = algum código de presença.
+    A fonte de cada ano é a consulta de votações daquele ano.
     """
     por_sessao = votos.group_by("sen", "sessao").agg(
         pl.col("data").first(), pl.col("voto").is_in(list(PRESENTE)).any().alias("presente")
@@ -145,7 +151,12 @@ def presenca(votos: pl.DataFrame, fonte: Fonte) -> dict[str, list[PresencaAno]]:
     por_sen: dict[str, list[PresencaAno]] = defaultdict(list)
     for r in agg.iter_rows(named=True):
         por_sen[r.pop("sen")].append(
-            PresencaAno(**r, sessoes_sem_lista=0, base="votacoes_nominais", **fonte.model_dump())
+            PresencaAno(
+                **r,
+                sessoes_sem_lista=0,
+                base="votacoes_nominais",
+                **fontes[r["ano"]].model_dump(),
+            )
         )
     return por_sen
 
@@ -252,10 +263,10 @@ def gravar(
 ) -> tuple[list[IndiceItem], int]:
     """Grava as cartas e devolve o índice e quantos senadores ficaram pendentes (sem cache)."""
     leg = LEGISLATURAS[legislatura]
-    tabela, votos = votacoes(fetcher, leg)
+    tabela, votos, fontes = votacoes(fetcher, leg)
     coletado_em = tabela.fetched_at
     ate = date.fromisoformat(coletado_em[:10])
-    pres = presenca(votos, Fonte(source_url=tabela.source_url, fetched_at=coletado_em))
+    pres = presenca(votos, fontes)
     cota = gastos(fetcher, leg)
     votos_por_sen = votos.partition_by("sen", as_dict=True, include_key=False)
 
@@ -338,7 +349,7 @@ def _carta(
         nome=ident["NomeParlamentar"],
         partido=ident.get("SiglaPartidoParlamentar") or "Sem partido",
         uf=ident.get("UfParlamentar") or "",
-        foto_url=ident.get("UrlFotoParlamentar"),
+        foto_url=_https(ident.get("UrlFotoParlamentar")),
         perfil=Fonte(source_url=cadastro.url, fetched_at=cadastro.fetched_at),
         mandato=Mandato(
             legislatura=leg.numero,
