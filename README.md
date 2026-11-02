@@ -29,7 +29,7 @@ pnpm install
 
 | Comando | O que faz |
 | --- | --- |
-| `pnpm fetch` | Baixa os dados das APIs oficiais para `data/raw` (nunca usa cache do Turbo) |
+| `pnpm collect` | Baixa os dados das APIs oficiais para `data/raw` (nunca usa cache do Turbo) |
 | `pnpm build` | Roda o ETL (`data/raw` → `data/cards`) e depois o build do site |
 | `pnpm test` | Roda os testes de todos os pacotes |
 | `pnpm lint` | Lint e checagem de formatação (Ruff no ETL) |

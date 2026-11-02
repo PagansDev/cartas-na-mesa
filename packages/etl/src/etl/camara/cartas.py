@@ -33,8 +33,9 @@ from etl.models import (
     VotacoesAno,
 )
 from etl.saida import gravar_json
+from etl.tse.cruzamento import Cruzamento, Pessoa
 
-METODOLOGIA_VERSAO = "0.2-etapa2"
+METODOLOGIA_VERSAO = "0.4-etapa4"
 # Propostas de norma: emenda constitucional, lei complementar, lei, decreto legislativo e
 # resolução. É o que entra item a item no detalhe e, na Etapa 5, em "Produção relevante".
 TIPOS_NORMA = ["PEC", "PLP", "PL", "PDL", "PRC"]
@@ -401,9 +402,12 @@ def _ultimo(historico: list[dict], leg: Legislatura, *, com_situacao: bool = Fal
 
 
 def gravar(
-    fetcher: Fetcher, legislatura: int, destino: Path, log=print
+    fetcher: Fetcher, legislatura: int, destino: Path, log=print, tse: Cruzamento | None = None
 ) -> tuple[list[IndiceItem], int]:
-    """Grava as cartas e devolve o índice e quantos deputados têm pendência de coleta."""
+    """Grava as cartas e devolve o índice e quantos deputados têm pendência de coleta.
+
+    Com `tse`, cada carta ganha as candidaturas, cruzadas pelo CPF do cadastro do deputado.
+    """
     leg = LEGISLATURAS[legislatura]
     lote = Lote(fetcher, leg.anos())
     # Os dados vão até a última coleta, não até hoje; o build não depende do relógio.
@@ -439,6 +443,8 @@ def gravar(
     indice: list[IndiceItem] = []
     sem_exercicio = 0
     sem_discursos = 0
+    sem_cadastro = 0
+    sem_candidatura: list[str] = []
     for d, _ in lista:
         dep = str(d["id"])
         if not periodos[dep]:
@@ -454,13 +460,31 @@ def gravar(
         except SemCache:  # a coleta falhou para este deputado
             falas = None
             sem_discursos += 1
+        uf = atual.get("siglaUf") or d["siglaUf"]
+        candidaturas = None
+        if tse is not None:
+            try:
+                cad = api.get(fetcher, f"/deputados/{dep}").body["dados"]
+            except SemCache:
+                sem_cadastro += 1
+            else:
+                nascimento = cad.get("dataNascimento")
+                pessoa = Pessoa(
+                    nome_civil=cad.get("nomeCivil") or d["nome"],
+                    nascimento=date.fromisoformat(nascimento) if nascimento else None,
+                    uf=uf,
+                    cpf=cad.get("cpf"),
+                )
+                candidaturas = tse.candidaturas("camara", pessoa)
+                if not candidaturas:
+                    sem_candidatura.append(f"{d['nome']} ({dep})")
         card = Card(
             id=card_id,
             casa="camara",
             id_oficial=dep,
             nome=d["nome"],  # o histórico traz o nome em maiúsculas
             partido=atual.get("siglaPartido") or d["siglaPartido"],
-            uf=atual.get("siglaUf") or d["siglaUf"],
+            uf=uf,
             foto_url=d.get("urlFoto"),
             perfil=Fonte(source_url=historico.url, fetched_at=historico.fetched_at),
             mandato=Mandato(
@@ -478,6 +502,7 @@ def gravar(
             presenca=sorted(pres.get(dep, []), key=lambda p: p.ano),
             discursos=None if falas is None else len(falas),
             gastos=sorted(cota.get(dep, []), key=lambda g: g.ano),
+            candidaturas=candidaturas,
             metodologia_versao=METODOLOGIA_VERSAO,
             atualizado_em=coletado_em,
         )
@@ -512,4 +537,10 @@ def gravar(
         f"câmara: {len(indice)} cartas; {sem_exercicio} sem período de exercício; "
         f"{sem_historico} sem histórico e {sem_discursos} sem discursos coletados"
     )
-    return indice, sem_historico + sem_discursos
+    if tse is not None:
+        log(
+            f"câmara × TSE: {len(indice) - sem_cadastro - len(sem_candidatura)} cruzados; "
+            f"{sem_cadastro} sem cadastro coletado; {len(sem_candidatura)} sem candidatura "
+            f"encontrada{': ' + ', '.join(sem_candidatura) if sem_candidatura else ''}"
+        )
+    return indice, sem_historico + sem_discursos + sem_cadastro

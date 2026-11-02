@@ -3,7 +3,7 @@
 - `fetch`: baixa para `data/raw/` (rede).
 - `build`: lê só `data/raw/` (nunca a rede) e grava `data/cards/{legislatura}/`.
 
-Câmara e Senado, todos os parlamentares da legislatura escolhida.
+Câmara, Senado e TSE, para todos os parlamentares da legislatura escolhida.
 """
 
 import argparse
@@ -25,14 +25,19 @@ def main(argv: list[str] | None = None) -> int:
     from etl.http import Fetcher
 
     if args.command == "fetch":
-        from etl.camara import coleta
+        from etl.camara import coleta as camara
+        from etl.senado import coleta as senado
+        from etl.tse import coleta as tse
 
         with Fetcher() as fetcher:
-            coleta.coletar_lote(fetcher, args.legislatura)
-            pendentes = coleta.coletar_deputados(fetcher, args.legislatura)
-        if pendentes:
+            camara.coletar_lote(fetcher, args.legislatura)
+            deputados = camara.coletar_deputados(fetcher, args.legislatura)
+            senadores = senado.coletar(fetcher, args.legislatura)
+            tse.coletar(fetcher, args.legislatura)
+        if deputados or senadores:
             print(
-                f"etl fetch: {len(pendentes)} deputados com pendência; rode de novo para completar"
+                f"etl fetch: {len(deputados)} deputados e {len(senadores)} senadores com "
+                "pendência; rode de novo para completar"
             )
             return 1
         return 0
@@ -41,13 +46,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if not any(RAW_DIR.glob("*/*")):
         # Clone novo ou CI sem coleta: não há o que construir, e o site segue com os mocks.
-        print("etl build: data/raw/ vazio, nada a construir (rode `pnpm fetch` antes)")
+        print("etl build: data/raw/ vazio, nada a construir (rode `pnpm collect` antes)")
         return 0
     with Fetcher(offline=True) as fetcher:
         path, pendencias = build.construir(fetcher, args.legislatura)
     print(f"etl build: {path}")
     if pendencias:
-        print(f"etl build: AVISO, {pendencias} pendências de coleta; rode `pnpm fetch` e de novo")
+        print(f"etl build: AVISO, {pendencias} pendências de coleta; rode `pnpm collect` e de novo")
         return 1 if args.estrito else 0
     return 0
 

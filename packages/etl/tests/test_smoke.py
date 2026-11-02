@@ -38,13 +38,18 @@ def test_casa_sem_coleta_fica_fora_sem_derrubar_o_build(tmp_path, monkeypatch):
     def senado_sem_coleta(*args):
         raise SemCache("sem cache para /votacao")
 
+    def tse_sem_coleta(*args):
+        raise SemCache("sem cache para consulta_cand_2022.zip")
+
     monkeypatch.setattr(build, "CARDS_DIR", tmp_path)
+    monkeypatch.setattr(build, "Cruzamento", tse_sem_coleta)
     monkeypatch.setattr(
         build, "CASAS", {"câmara": lambda *a: ([item], 2), "senado": senado_sem_coleta}
     )
     destino, pendencias = build.construir(None, 57, log=lambda m: None)
 
-    assert pendencias == 3  # 2 deputados pendentes + o Senado inteiro
+    # 2 deputados pendentes + o Senado inteiro + o TSE (cartas saem sem candidaturas)
+    assert pendencias == 4
     assert (destino / "index.json").read_text().count('"camara-1"') == 1
 
 

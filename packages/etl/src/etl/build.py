@@ -4,10 +4,11 @@ import shutil
 from pathlib import Path
 
 from etl.camara import cartas as camara
-from etl.config import CARDS_DIR
+from etl.config import CARDS_DIR, LEGISLATURAS
 from etl.http import Fetcher, SemCache
 from etl.saida import gravar_json
 from etl.senado import cartas as senado
+from etl.tse.cruzamento import Cruzamento
 
 CASAS = {"câmara": camara.gravar, "senado": senado.gravar}
 
@@ -23,9 +24,15 @@ def construir(fetcher: Fetcher, legislatura: int, log=print) -> tuple[Path, int]
         shutil.rmtree(destino)  # nada de carta velha de quem saiu da lista
     indice = []
     pendencias = 0
+    try:
+        tse = Cruzamento(fetcher, LEGISLATURAS[legislatura])
+    except SemCache as e:
+        log(f"tse: coleta incompleta, cartas sem candidaturas ({e})")
+        tse = None
+        pendencias += 1
     for nome, gravar in CASAS.items():
         try:
-            itens, pendentes = gravar(fetcher, legislatura, destino, log)
+            itens, pendentes = gravar(fetcher, legislatura, destino, log, tse)
         except SemCache as e:
             log(f"{nome}: coleta incompleta, casa fora deste build ({e})")
             pendencias += 1

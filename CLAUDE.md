@@ -50,7 +50,7 @@ Fontes e formatos reais das APIs: `SOURCES.md`.
 
 ```sh
 pnpm install && (cd packages/etl && uv sync)   # setup
-pnpm fetch    # coleta (Turbo nunca faz cache desta task)
+pnpm collect  # coleta (Turbo nunca faz cache; `pnpm fetch` é comando nativo do pnpm)
 pnpm build    # ETL (data/raw → data/cards) e depois o site
 pnpm test     # testes de todos os pacotes
 pnpm lint     # Ruff check + format --check no ETL

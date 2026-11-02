@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "fetch": "uv run python -m etl fetch",
+    "collect": "uv run python -m etl fetch",
     "build": "uv run python -m etl build",
     "test": "uv run pytest",
     "lint": "uv run ruff check . && uv run ruff format --check ."

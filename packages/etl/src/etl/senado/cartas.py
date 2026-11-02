@@ -17,6 +17,7 @@ import polars as pl
 from etl.config import LEGISLATURAS, Legislatura
 from etl.http import Fetcher, SemCache
 from etl.models import (
+    Candidatura,
     Card,
     Detalhe,
     Discurso,
@@ -36,8 +37,9 @@ from etl.models import (
 from etl.saida import gravar_json
 from etl.senado import api
 from etl.senado.coleta import params_discursos, params_processos, senadores
+from etl.tse.cruzamento import Cruzamento, Pessoa
 
-METODOLOGIA_VERSAO = "0.3-etapa3"
+METODOLOGIA_VERSAO = "0.4-etapa4"
 # Propostas de norma no Senado: a resolução é PRS (na Câmara, PRC).
 TIPOS_NORMA = {"PEC", "PLP", "PL", "PDL", "PRS"}
 URL_PROCESSO = f"{api.BASE}/processo/{{id}}"
@@ -78,6 +80,18 @@ def periodos_exercicio(mandatos: list[dict], leg: Legislatura, ate: date) -> lis
             p = Periodo(inicio=ultimo.inicio, fim=max(ultimo.fim, p.fim))
         unidos.append(p)
     return unidos
+
+
+def uf_do_mandato(mandatos: list[dict], leg: Legislatura) -> str | None:
+    """UF do mandato que cobre a legislatura. O cadastro só traz a UF de quem está no cargo."""
+    for m in mandatos:
+        legs = {
+            m.get("PrimeiraLegislaturaDoMandato", {}).get("NumeroLegislatura"),
+            m.get("SegundaLegislaturaDoMandato", {}).get("NumeroLegislatura"),
+        }
+        if str(leg.numero) in legs and m.get("UfParlamentar"):
+            return m["UfParlamentar"]
+    return None
 
 
 def votacoes(fetcher: Fetcher, leg: Legislatura) -> tuple[Votacoes, pl.DataFrame, dict[int, Fonte]]:
@@ -259,9 +273,12 @@ def gastos(fetcher: Fetcher, leg: Legislatura) -> dict[str, list[GastoAno]]:
 
 
 def gravar(
-    fetcher: Fetcher, legislatura: int, destino: Path, log=print
+    fetcher: Fetcher, legislatura: int, destino: Path, log=print, tse: Cruzamento | None = None
 ) -> tuple[list[IndiceItem], int]:
-    """Grava as cartas e devolve o índice e quantos senadores ficaram pendentes (sem cache)."""
+    """Grava as cartas e devolve o índice e quantos senadores ficaram pendentes (sem cache).
+
+    Com `tse`, cada carta ganha as candidaturas, cruzadas por nascimento, UF e nome civil.
+    """
     leg = LEGISLATURAS[legislatura]
     tabela, votos, fontes = votacoes(fetcher, leg)
     coletado_em = tabela.fetched_at
@@ -272,6 +289,7 @@ def gravar(
 
     indice: list[IndiceItem] = []
     sem_exercicio = pendentes = 0
+    sem_candidatura: list[str] = []
     for codigo in senadores(fetcher, leg):
         try:
             item = _carta(
@@ -284,20 +302,30 @@ def gravar(
                 votos_por_sen.get((codigo,), pl.DataFrame(schema=votos.schema)),
                 pres.get(codigo, []),
                 cota.get(codigo, []),
+                tse,
             )
         except SemCache:
             pendentes += 1
             continue
         if item is None:
             sem_exercicio += 1
-        else:
-            indice.append(item)
+            continue
+        item, candidaturas = item
+        indice.append(item)
+        if candidaturas == []:
+            sem_candidatura.append(f"{item.nome} ({codigo})")
 
     gravar_json(destino / "votacoes-senado.json", tabela)
     log(
         f"senado: {len(indice)} cartas; {sem_exercicio} sem exercício na legislatura; "
         f"{pendentes} pendentes de coleta"
     )
+    if tse is not None:
+        log(
+            f"senado × TSE: {len(indice) - len(sem_candidatura)} cruzados; "
+            f"{len(sem_candidatura)} sem candidatura encontrada"
+            f"{': ' + ', '.join(sem_candidatura) if sem_candidatura else ''}"
+        )
     return indice, pendentes
 
 
@@ -311,8 +339,12 @@ def _carta(
     meus: pl.DataFrame,
     presenca_sen: list[PresencaAno],
     gastos_sen: list[GastoAno],
-) -> IndiceItem | None:
-    """Carta e detalhe de um senador. `None` se ele não teve exercício na legislatura."""
+    tse: Cruzamento | None,
+) -> tuple[IndiceItem, list[Candidatura] | None] | None:
+    """Grava carta e detalhe de um senador e devolve o item do índice e as candidaturas.
+
+    `None` se ele não teve exercício na legislatura.
+    """
     cadastro = api.get(fetcher, f"/senador/{codigo}")
     ident = cadastro.body["DetalheParlamentar"]["Parlamentar"]["IdentificacaoParlamentar"]
     mandatos = api.lista(
@@ -323,6 +355,7 @@ def _carta(
     periodos = periodos_exercicio(mandatos, leg, ate)
     if not periodos:
         return None
+    uf = ident.get("UfParlamentar") or uf_do_mandato(mandatos, leg) or ""
 
     meus = meus.sort("data", "id", descending=True)
     por_ano = (
@@ -342,13 +375,26 @@ def _carta(
     for p in principais:
         por_tipo[p.sigla_tipo] += 1
 
+    candidaturas = None
+    if tse is not None:
+        basicos = cadastro.body["DetalheParlamentar"]["Parlamentar"].get(
+            "DadosBasicosParlamentar", {}
+        )
+        nascimento = basicos.get("DataNascimento")
+        pessoa = Pessoa(
+            nome_civil=ident.get("NomeCompletoParlamentar") or ident["NomeParlamentar"],
+            nascimento=date.fromisoformat(nascimento) if nascimento else None,
+            uf=uf,
+        )
+        candidaturas = tse.candidaturas("senado", pessoa)
+
     card = Card(
         id=card_id,
         casa="senado",
         id_oficial=codigo,
         nome=ident["NomeParlamentar"],
         partido=ident.get("SiglaPartidoParlamentar") or "Sem partido",
-        uf=ident.get("UfParlamentar") or "",
+        uf=uf,
         foto_url=_https(ident.get("UrlFotoParlamentar")),
         perfil=Fonte(source_url=cadastro.url, fetched_at=cadastro.fetched_at),
         mandato=Mandato(
@@ -370,6 +416,7 @@ def _carta(
         presenca=presenca_sen,
         discursos=len(falas),
         gastos=gastos_sen,
+        candidaturas=candidaturas,
         metodologia_versao=METODOLOGIA_VERSAO,
         atualizado_em=coletado_em,
     )
@@ -391,7 +438,7 @@ def _carta(
             discursos=falas,
         ),
     )
-    return IndiceItem(
+    item = IndiceItem(
         id=card_id,
         casa="senado",
         nome=card.nome,
@@ -400,3 +447,4 @@ def _carta(
         foto_url=card.foto_url,
         em_exercicio=em_exercicio,
     )
+    return item, candidaturas

@@ -96,3 +96,17 @@ def test_ceaps_soma_valor_reembolsado(monkeypatch):
     (ano,) = cartas.gastos(F(), LEG57)["825"]
     assert ano.total == pytest.approx(11887.97)
     assert ano.parlamentares_na_mediana == 1
+
+
+def test_uf_vem_do_mandato_da_legislatura():
+    """Quem saiu do cargo vem sem `UfParlamentar` no cadastro; o mandato sempre traz."""
+    mandatos = [
+        {"PrimeiraLegislaturaDoMandato": {"NumeroLegislatura": "55"}, "UfParlamentar": "SP"},
+        {
+            "PrimeiraLegislaturaDoMandato": {"NumeroLegislatura": "56"},
+            "SegundaLegislaturaDoMandato": {"NumeroLegislatura": "57"},
+            "UfParlamentar": "MG",
+        },
+    ]
+    assert cartas.uf_do_mandato(mandatos, LEG57) == "MG"
+    assert cartas.uf_do_mandato(mandatos[:1], LEG57) is None

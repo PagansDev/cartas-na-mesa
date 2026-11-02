@@ -166,7 +166,13 @@ class Fetcher:
         if path.exists() and meta.exists() and not refresh:
             return path, json.loads(meta.read_text(encoding="utf-8"))["fetched_at"]
 
-        self._send(url, stream_to=path)
+        response = self._send(url, stream_to=path)
         fetched_at = now_iso()
-        meta.write_text(json.dumps({"url": url, "fetched_at": fetched_at}), encoding="utf-8")
+        # Arquivos regerados pela fonte (ex.: ZIPs do TSE) mudam sem mudar de URL: o
+        # Last-Modified diz qual versão foi usada.
+        last_modified = response.headers.get("last-modified") if response else None
+        meta.write_text(
+            json.dumps({"url": url, "fetched_at": fetched_at, "last_modified": last_modified}),
+            encoding="utf-8",
+        )
         return path, fetched_at

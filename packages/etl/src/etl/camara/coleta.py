@@ -31,7 +31,10 @@ def coletar_lote(fetcher: Fetcher, legislatura: int, log=print) -> None:
 
 
 def coletar_deputados(fetcher: Fetcher, legislatura: int, log=print, workers: int = 4) -> list[int]:
-    """Histórico e discursos de cada deputado da legislatura (só existem na API).
+    """Cadastro, histórico e discursos de cada deputado da legislatura (só existem na API).
+
+    O cadastro traz o CPF (o arquivo em lote `deputados.csv` vem com a coluna vazia), usado só
+    para cruzar com o TSE e nunca copiado para fora de `data/raw/`.
 
     Poucas threads em paralelo: a API não publica limite, mas responde devagar e corta em ~15s
     com HTTP 504. O `Fetcher` mantém o ritmo mínimo entre requisições para todas elas juntas.
@@ -44,6 +47,7 @@ def coletar_deputados(fetcher: Fetcher, legislatura: int, log=print, workers: in
     log(f"{len(ids)} deputados na legislatura {legislatura}")
 
     def historico(dep: int) -> None:
+        api.get(fetcher, f"/deputados/{dep}")
         api.get(fetcher, f"/deputados/{dep}/historico")  # sem paginação: não aceita `itens`
 
     def discursos(dep: int) -> None:

@@ -1,8 +1,11 @@
 """Dados pessoais (LGPD): o CPF nunca sai daqui em claro.
 
 Um SHA-256 puro de CPF é reversível por força bruta (só ~10^9 CPFs válidos), então o hash é um
-HMAC com chave secreta. A chave vem de `CPF_HASH_KEY`, fica fora do repositório e precisa ser a
-mesma em todas as execuções, senão o cruzamento Câmara/Senado × TSE quebra.
+HMAC com chave secreta. Quem chama passa a chave; sem ela, vale `CPF_HASH_KEY`.
+
+O cruzamento com o TSE (`etl.tse.cruzamento`) usa uma chave aleatória por execução: nem o CPF nem
+o hash saem do processo do build, então não há chave para guardar nem para vazar. Uma chave fixa
+em `CPF_HASH_KEY` só é necessária se algum dia o hash precisar ser comparado entre execuções.
 """
 
 import hashlib

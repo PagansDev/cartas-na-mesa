@@ -144,7 +144,7 @@ princípio 2, inelegibilidade e condenações seguem por curadoria manual com li
 
 ## Etapa 1: conferência com o site oficial
 
-Carta do deputado de referência (`141464`, legislatura 57), gerada por `pnpm fetch && pnpm build`
+Carta do deputado de referência (`141464`, legislatura 57), gerada por `pnpm collect && pnpm build`
 e comparada em 2026-11-02 com `https://www.camara.leg.br/deputados/141464?ano={ano}`.
 
 | Número | Ano | ETL | Site oficial | |
@@ -196,7 +196,7 @@ O que as divergências mostraram, e as regras adotadas:
   inflaria a produção e deixaria o detalhe com 4,7 MB.
 - **`/deputados/{id}/discursos` fora do ar em 2026-11-02:** HTTP 504 em 100% das consultas,
   inclusive por mês e com `itens=20`, enquanto o resto da API respondia em menos de 1 s. A carta
-  marca discursos como não coletados (`null`, nunca 0) e um novo `pnpm fetch` completa só o que
+  marca discursos como não coletados (`null`, nunca 0) e um novo `pnpm collect` completa só o que
   falta.
 
 Na Etapa 2 a carta também foi separada em resumo e detalhe (ver `packages/etl/src/etl/models.py`): a
@@ -229,6 +229,33 @@ compartilhado por todos os deputados.
   do Senado (`www6g.senado.leg.br/transparencia/sen/825/?ano=`): R$ 387.045,71 (2024) e
   R$ 432.274,08 (2025).
 
+## Etapa 4: TSE
+
+- **Eleições cruzadas:** as que deram mandato na legislatura. Na 57, deputados em 2022 e
+  senadores em 2018 e 2022 (mandato de 8 anos). Cargos: `DEPUTADO FEDERAL`, `SENADOR`,
+  `1º SUPLENTE` e `2º SUPLENTE`. O ZIP de 2018 também traz eleições suplementares de senador
+  (`CD_ELEICAO` 431 e 438), que entram no cruzamento.
+- **CPF dos deputados:** o arquivo em lote `deputados.csv` tem a coluna `cpf`, mas **vazia para
+  todos**. O CPF só vem em `/deputados/{id}` (648 consultas a mais na coleta). O CPF de 2018
+  também vem em claro no TSE.
+- **Hash:** HMAC com chave aleatória por execução (ou `CPF_HASH_KEY`, se definida). CPF e hash
+  só existem na memória do build; as cartas não levam nenhum dos dois.
+- **Senadores:** a UF de quem já saiu do cargo **não vem** em `IdentificacaoParlamentar`; vem em
+  `Mandatos.Mandato.UfParlamentar`. O cruzamento usa data de nascimento (`DadosBasicosParlamentar`)
+  + UF + nome civil compatível (mesmo primeiro nome e mesmo último sobrenome, sem acento). Mais de
+  uma pessoa possível = sem cruzamento.
+- **Resultado:** 648 de 648 deputados pelo CPF e 106 de 106 senadores por nome e nascimento. Cada
+  deputado tem uma candidatura; 7 senadores têm duas (ex.: não eleito em 2018 e eleito em 2022,
+  ou derrotado na ordinária e eleito na suplementar). Nenhuma UF divergente.
+- **`ST_DECLARAR_BENS`** (complementar): `N` = o candidato declarou não ter bens. Das 30
+  candidaturas sem linha em `bem_candidato`, 19 têm `N`; as outras 11 declararam ter bens e
+  ficam como "sem dado".
+- **`DS_SIT_TOT_TURNO`** reflete a totalização registrada no arquivo: 3 deputados da legislatura
+  aparecem como `NÃO ELEITO` (duas suplentes que assumiram e um titular cujo resultado mudou depois
+  da totalização). A carta mostra o dado como vem.
+- **Conferência:** o DivulgaCandContas (site e API `divulga/rest/v1`) bloqueia acesso automatizado
+  (HTTP 403 da Akamai). A conferência dos bens contra o site fica manual.
+
 ## Impacto no modelo de dados
 
 - **`votes.voto = ausente`:** no Senado vem explícito, com motivo. Na Câmara precisa ser
@@ -250,6 +277,7 @@ compartilhado por todos os deputados.
 - ~~**Transição de legislatura.**~~ Decidido em 2026-11-01: cobrir **as duas**. A 57 como retrato
   fechado e a 58 à medida que os dados chegarem. As cartas são geradas por legislatura
   (`data/cards/{legislatura}/`), porque a normalização por percentil é por casa e legislatura.
-- **Senadores x TSE sem CPF:** definir a regra de desempate e a revisão manual.
+- ~~**Senadores x TSE sem CPF.**~~ Resolvido na Etapa 4: nascimento + UF + nome civil compatível,
+  sem cruzamento quando há mais de uma pessoa possível (nenhum caso na legislatura 57).
 - **Volume de discursos para o LLM:** Senado ~135/ano por senador ativo, Câmara ~17/ano no
   deputado de referência. Estimar custo antes da Etapa 5.

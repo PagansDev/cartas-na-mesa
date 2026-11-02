@@ -2,7 +2,7 @@
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
   "tasks": {
-    "fetch": {
+    "collect": {
       "cache": false
     },
     "build": {

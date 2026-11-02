@@ -83,6 +83,37 @@ class GastoAno(Fonte):
     parlamentares_na_mediana: int
 
 
+class BensDeclarados(Fonte):
+    """Bens declarados ao TSE no registro da candidatura: valor declarado, não de mercado."""
+
+    total: float
+    quantidade: int
+    por_tipo: dict[str, float]
+
+
+class Candidatura(Fonte):
+    """Uma candidatura no TSE. `cruzamento` diz como ela foi ligada ao parlamentar.
+
+    `situacao` é o detalhe do registro (DEFERIDO, INDEFERIDO...). INDEFERIDO cobre de falta de
+    documento a inelegibilidade, então não é lido como inelegibilidade (princípio 2).
+    """
+
+    eleicao: int
+    descricao_eleicao: str
+    cargo: str
+    uf: str
+    numero: str
+    nome_urna: str
+    partido: str
+    situacao: str | None
+    resultado: str | None
+    cruzamento: Literal["cpf", "nome_nascimento"]
+    # Resposta do candidato no registro: False = declarou não ter bens. None = não informado.
+    declarou_bens: bool | None
+    # None: nenhum bem na base do TSE para esta candidatura (não quer dizer patrimônio zero).
+    bens: BensDeclarados | None
+
+
 class Card(Modelo):
     id: str
     casa: Literal["camara", "senado"]
@@ -99,6 +130,8 @@ class Card(Modelo):
     # None = não coletado (a API falhou), diferente de 0 discursos.
     discursos: int | None
     gastos: list[GastoAno]
+    # None: TSE não cruzado neste build. Lista vazia: cruzado, nenhuma candidatura encontrada.
+    candidaturas: list[Candidatura] | None = None
     areas: list[dict] = []
     metodologia_versao: str
     atualizado_em: str
