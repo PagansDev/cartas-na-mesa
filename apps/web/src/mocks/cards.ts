@@ -3,7 +3,7 @@
 // como dado verdadeiro. Gerado de forma determinística (seed fixa) para a UI não mudar a cada reload.
 
 import { AREAS, SUBINDICADORES } from '../lib/areas.ts'
-import type { Area, AreaKey, Card, Casa, Condenacao, Evento, SubindicadorKey } from '../types.ts'
+import type { Area, AreaKey, Card, Casa, Condenacao, Evento, Resumo, SubindicadorKey } from '../types.ts'
 
 const FETCHED_AT = '2026-11-01T06:00:00Z'
 const MOCK_SOURCE = 'https://example.org/mock'
@@ -108,7 +108,9 @@ function card(i: number): Card {
       .slice(0, insuficientes),
   )
   const mediana = casa === 'camara' ? 412000 : 298000
-  const sessoes = int(110, 180)
+  const fonte = (tipo: string) => ({ source_url: `${MOCK_SOURCE}/${tipo}/${id_oficial}`, fetched_at: FETCHED_AT })
+  const anos = [2023, 2024, 2025, 2026]
+  const principal = int(4, 40)
 
   return {
     id: `${casa}-${id_oficial}`,
@@ -119,23 +121,52 @@ function card(i: number): Card {
     uf: pick(UFS),
     // Rostos gerados por IA (pessoas que não existem); Heitor fica sem foto para exercitar o fallback.
     foto_url: semDados ? null : `${import.meta.env.BASE_URL}mock/rostos/${String(i).padStart(2, '0')}.webp`,
-    legislatura: 57,
-    areas: AREAS.map((a) => area(a.key, casaSigla, insuf.has(a.key))),
-    gastos: {
-      ano: 2025,
+    perfil: fonte('perfil'),
+    mandato: {
+      legislatura: 57,
+      inicio: '2023-02-01',
+      fim: '2027-01-31',
+      situacao: 'Exercício',
+      condicao_eleitoral: 'Titular',
+      periodos_exercicio: [{ inicio: '2023-02-01', fim: '2026-11-01' }],
+    },
+    proposicoes: {
+      autoria_principal: principal,
+      coautoria: int(5, 80),
+      por_tipo_principal: { PL: principal - 2, PEC: 1, PDL: 1 },
+      outras_autoria_principal: int(20, 300),
+      outras_coautoria: int(10, 200),
+    },
+    votacoes: anos.map((ano) => {
+      const nominais = int(60, 200)
+      return { ano, nominais_em_exercicio: nominais, votou: Math.round(nominais * (0.6 + rand() * 0.39)) }
+    }),
+    // Heitor: sem presença e sem discursos coletados, para exercitar os estados vazios.
+    presenca: semDados
+      ? []
+      : anos.map((ano) => {
+          const sessoes = int(40, 120)
+          const presentes = Math.round(sessoes * (0.68 + rand() * 0.31))
+          return {
+            ...fonte('presenca'),
+            base: casa === 'camara' ? ('lista_presenca' as const) : ('votacoes_nominais' as const),
+            ano,
+            sessoes,
+            sessoes_sem_lista: 0,
+            presentes,
+            dias_com_sessao: sessoes,
+            dias_presente: presentes,
+          }
+        }),
+    discursos: semDados ? null : int(0, 300),
+    gastos: anos.map((ano) => ({
+      ...fonte('gastos'),
+      ano,
       total: Math.round(mediana * (0.55 + rand() * 0.8)),
       mediana_casa: mediana,
-      source_url: `${MOCK_SOURCE}/gastos/${id_oficial}`,
-      fetched_at: FETCHED_AT,
-    },
-    presenca: semDados
-      ? null
-      : {
-          sessoes,
-          presentes: Math.round(sessoes * (0.68 + rand() * 0.31)),
-          source_url: `${MOCK_SOURCE}/presenca/${id_oficial}`,
-          fetched_at: FETCHED_AT,
-        },
+      parlamentares_na_mediana: casa === 'camara' ? 513 : 81,
+    })),
+    areas: AREAS.map((a) => area(a.key, casaSigla, insuf.has(a.key))),
     condenacoes: i === 11 ? [CONDENACAO_FICTICIA] : [],
     metodologia_versao: '0.0-mock',
     atualizado_em: FETCHED_AT,
@@ -145,3 +176,14 @@ function card(i: number): Card {
 export const MOCK_CARDS: Card[] = Array.from({ length: 24 }, (_, i) => card(i)).sort((a, b) =>
   a.nome.localeCompare(b.nome, 'pt-BR'),
 )
+
+export const MOCK_RESUMOS: Resumo[] = MOCK_CARDS.map(({ id, casa, nome, partido, uf, foto_url, areas }) => ({
+  id,
+  casa,
+  nome,
+  partido,
+  uf,
+  foto_url,
+  em_exercicio: true,
+  areas,
+}))

@@ -10,12 +10,14 @@ interface AreaBarProps {
   destaque?: boolean
   /** Quando presente, a linha vira botão que abre o detalhamento da área. */
   onClick?: () => void
+  /** Texto quando não há nota: "dados insuficientes" ou, antes da Etapa 5, "em cálculo". */
+  vazio?: string
 }
 
 const ROW =
   'grid w-full grid-cols-[1.75rem_minmax(0,5.75rem)_1fr_2.4rem] items-center gap-2 text-left text-sm'
 
-export function AreaBar({ label, valor, cor, icon, destaque = false, onClick }: AreaBarProps) {
+export function AreaBar({ label, valor, cor, icon, destaque = false, onClick, vazio = 'dados insuficientes' }: AreaBarProps) {
   const content =
     valor === null ? (
       <>
@@ -24,7 +26,7 @@ export function AreaBar({ label, valor, cor, icon, destaque = false, onClick }: 
         </span>
         <span className="truncate font-semibold text-muted">{label}</span>
         <span className="hatch flex h-5 items-center overflow-hidden whitespace-nowrap rounded-full border-2 border-dashed border-muted/60 px-2 text-[0.65rem] font-extrabold text-muted">
-          dados insuficientes
+          {vazio}
         </span>
         <span className="text-center font-display text-muted" aria-hidden="true">
           –
@@ -65,7 +67,7 @@ export function AreaBar({ label, valor, cor, icon, destaque = false, onClick }: 
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${label}: ${valor ?? 'dados insuficientes'}. Ver de onde vem`}
+      aria-label={`${label}: ${valor ?? vazio}. Ver de onde vem`}
       className={`${ROW} cursor-pointer rounded-xl px-1 py-0.5 transition-transform hover:scale-[1.03] hover:bg-accent-soft`}
     >
       {content}

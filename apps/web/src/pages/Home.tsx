@@ -1,22 +1,20 @@
 import Fuse from 'fuse.js'
 import { Dices, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { use, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { AreaIcon } from '../components/AreaIcon.tsx'
 import { HoloFrame } from '../components/HoloFrame.tsx'
 import { ScoreStar } from '../components/ScoreStar.tsx'
 import { WeightsPanel } from '../components/WeightsPanel.tsx'
 import { AREAS, CASA_LABEL } from '../lib/areas.ts'
-import { getCards } from '../lib/data.ts'
+import { carregarIndice } from '../lib/data.ts'
 import { initials } from '../lib/format.ts'
-import { overallScore, sufficientAreaCount } from '../lib/score.ts'
+import { notasPendentes, overallScore, sufficientAreaCount } from '../lib/score.ts'
 import { useWeights } from '../lib/weights.tsx'
-import type { Card } from '../types.ts'
+import type { Resumo } from '../types.ts'
 
-const cards = getCards()
-const fuse = new Fuse(cards, { keys: ['nome'], threshold: 0.35, ignoreDiacritics: true })
-const partidos = [...new Set(cards.map((c) => c.partido))].sort()
-const ufs = [...new Set(cards.map((c) => c.uf))].sort()
+/** Cartas por "mão": 750 de uma vez pesam no celular. */
+const MAO = 48
 
 const fieldClass = 'toy-sm rounded-xl bg-card px-3 py-2 font-semibold'
 
@@ -24,6 +22,16 @@ const fieldClass = 'toy-sm rounded-xl bg-card px-3 py-2 font-semibold'
 const TILT = ['-rotate-2', 'rotate-1', '-rotate-1', 'rotate-2', 'rotate-0', '-rotate-1']
 
 export function Home() {
+  const cards = use(carregarIndice())
+  const { fuse, partidos, ufs } = useMemo(
+    () => ({
+      fuse: new Fuse(cards, { keys: ['nome'], threshold: 0.35, ignoreDiacritics: true }),
+      partidos: [...new Set(cards.map((c) => c.partido))].sort(),
+      ufs: [...new Set(cards.map((c) => c.uf))].sort(),
+    }),
+    [cards],
+  )
+  const temNotas = cards.some((c) => !notasPendentes(c))
   // Filtros na URL: a busca pode ser compartilhada e o "voltar" do navegador funciona.
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
@@ -32,20 +40,28 @@ export function Home() {
   const casa = params.get('casa') ?? ''
   const partido = params.get('partido') ?? ''
   const uf = params.get('uf') ?? ''
+  // Por padrão, só quem está no mandato; suplentes que já saíram aparecem com o filtro.
+  const todos = params.get('todos') === '1'
+  const [visiveis, setVisiveis] = useState(MAO)
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
     setParams(next, { replace: true })
+    setVisiveis(MAO)
   }
 
   const results = useMemo(() => {
     const base = q.trim() ? fuse.search(q.trim()).map((r) => r.item) : cards
     return base.filter(
-      (c) => (!casa || c.casa === casa) && (!partido || c.partido === partido) && (!uf || c.uf === uf),
+      (c) =>
+        (todos || c.em_exercicio) &&
+        (!casa || c.casa === casa) &&
+        (!partido || c.partido === partido) &&
+        (!uf || c.uf === uf),
     )
-  }, [q, casa, partido, uf])
+  }, [q, casa, partido, uf, todos, fuse, cards])
 
   const drawCard = () => {
     const pool = results.length > 0 ? results : cards
@@ -86,7 +102,7 @@ export function Home() {
                 setQ(e.target.value)
                 setParam('q', e.target.value)
               }}
-              placeholder="Ex.: Ana"
+              placeholder={cards[0] ? `Ex.: ${cards[0].nome.split(' ')[0]}` : undefined}
               className={`${fieldClass} w-full pl-9`}
             />
           </span>
@@ -129,9 +145,18 @@ export function Home() {
             ))}
           </select>
         </label>
+        <label className="flex items-center gap-2 text-sm font-bold sm:col-span-4">
+          <input
+            type="checkbox"
+            checked={todos}
+            onChange={(e) => setParam('todos', e.target.checked ? '1' : '')}
+            className="size-4 accent-[var(--color-accent)]"
+          />
+          Incluir quem não está mais no mandato (suplentes que já saíram, renúncias, licenças longas)
+        </label>
       </section>
 
-      <WeightsPanel />
+      {temNotas && <WeightsPanel />}
 
       <section aria-labelledby="titulo-resultados" className="space-y-3">
         <h2 id="titulo-resultados" className="font-display text-xl" aria-live="polite">
@@ -144,9 +169,9 @@ export function Home() {
           </p>
         ) : (
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
-            {results.map((c, i) => (
+            {results.slice(0, visiveis).map((c, i) => (
               // Efeito de "distribuir as cartas" na mesa, em sequência.
-              <li key={c.id} className="animate-deal" style={{ animationDelay: `${Math.min(i * 45, 700)}ms` }}>
+              <li key={c.id} className="animate-deal" style={{ animationDelay: `${Math.min((i % MAO) * 45, 700)}ms` }}>
                 <div className={`transition-transform duration-300 hover:-translate-y-2 hover:rotate-0 ${TILT[i % TILT.length]}`}>
                   <MiniCard card={c} />
                 </div>
@@ -154,19 +179,29 @@ export function Home() {
             ))}
           </ul>
         )}
+        {results.length > visiveis && (
+          <div className="flex justify-center pt-2">
+            <button type="button" onClick={() => setVisiveis((v) => v + MAO)} className="btn bg-grape px-5 py-3 text-white">
+              <Dices aria-hidden="true" className="size-5" />
+              Mostrar mais {Math.min(MAO, results.length - visiveis)} cartas
+              <span className="font-semibold opacity-80">({visiveis} de {results.length})</span>
+            </button>
+          </div>
+        )}
       </section>
     </div>
   )
 }
 
-function MiniCard({ card }: { card: Card }) {
+function MiniCard({ card }: { card: Resumo }) {
   const { weights } = useWeights()
   const score = overallScore(card, weights)
   const comDados = sufficientAreaCount(card)
+  const pendente = notasPendentes(card)
   const suficiente = new Set(card.areas.filter((a) => a.suficiencia_dados).map((a) => a.area))
   const label = `${card.nome}, ${card.partido}-${card.uf}, ${CASA_LABEL[card.casa]}. Score geral: ${
-    score ?? 'dados insuficientes'
-  }. ${comDados} de 8 áreas com dados.`
+    score ?? (pendente ? 'em cálculo' : 'dados insuficientes')
+  }. ${pendente ? 'Notas em cálculo.' : `${comDados} de 8 áreas com dados.`}`
 
   return (
     <HoloFrame>
@@ -189,12 +224,14 @@ function MiniCard({ card }: { card: Card }) {
               {CASA_LABEL[card.casa]}
             </span>
             <div className="absolute -right-2 -top-3 rotate-12">
-              <ScoreStar score={score} size="sm" />
+              <ScoreStar score={score} size="sm" pendente={pendente} />
             </div>
           </div>
           <p className="mt-2 line-clamp-2 min-h-[2.5em] font-display text-lg leading-tight">{card.nome}</p>
           <p className="text-xs font-bold text-muted">
-            {card.partido} – {card.uf} · {comDados}/8 áreas
+            {card.partido} – {card.uf}
+            {pendente ? '' : ` · ${comDados}/8 áreas`}
+            {!card.em_exercicio && ' · fora do mandato'}
           </p>
           {/* Uma bolinha por área: colorida = tem dados; tracejada e apagada = dados insuficientes. */}
           <div className="mt-2 grid grid-cols-8 gap-0.5" aria-hidden="true">

@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router'
-import { IS_MOCK } from '../lib/data.ts'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { IS_MOCK, LEGISLATURA } from '../lib/data.ts'
+import { Carregando } from './Carregando.tsx'
 
 const NAV = [
   { to: '/', label: 'Início', end: true },
@@ -8,6 +9,7 @@ const NAV = [
 ]
 
 export function Layout() {
+  const { pathname } = useLocation()
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -17,12 +19,20 @@ export function Layout() {
         Pular para o conteúdo
       </a>
 
-      {IS_MOCK && (
+      {IS_MOCK ? (
         <p className="border-b-2 border-edge bg-sun text-edge px-4 py-2 text-center text-sm font-bold">
           <span className="mr-2 inline-block -rotate-3 rounded-md bg-edge px-2 py-0.5 font-display text-xs tracking-wider text-sun">
             DE MENTIRINHA
           </span>
           Prova de conceito: todos os parlamentares, partidos e números desta página são fictícios, e os rostos foram gerados por IA.
+        </p>
+      ) : (
+        <p className="border-b-2 border-edge bg-accent-soft px-4 py-2 text-center text-sm font-bold">
+          <span className="mr-2 inline-block -rotate-3 rounded-md bg-accent px-2 py-0.5 font-display text-xs tracking-wider text-edge">
+            EM CONSTRUÇÃO
+          </span>
+          Dados reais da {LEGISLATURA}ª legislatura. As notas por área ainda estão em cálculo: por enquanto as
+          cartas mostram só os fatos coletados, cada um com link para a fonte oficial.
         </p>
       )}
 
@@ -56,7 +66,10 @@ export function Layout() {
       </header>
 
       <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        <Outlet />
+        {/* A key zera o erro e o carregamento ao trocar de página. */}
+        <Carregando key={pathname}>
+          <Outlet />
+        </Carregando>
       </main>
 
       <footer className="border-t-[3px] border-dashed border-white/15 px-4 py-5 text-center text-xs font-semibold text-muted">

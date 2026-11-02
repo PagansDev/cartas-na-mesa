@@ -7,7 +7,14 @@ const BURST = Array.from({ length: 24 }, (_, i) => {
   return `${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`
 }).join(' ')
 
-export function ScoreStar({ score, size = 'md' }: { score: number | null; size?: 'sm' | 'md' }) {
+interface ScoreStarProps {
+  score: number | null
+  size?: 'sm' | 'md'
+  /** Sem score porque as notas ainda não foram calculadas, não por falta de dados. */
+  pendente?: boolean
+}
+
+export function ScoreStar({ score, size = 'md', pendente = false }: ScoreStarProps) {
   const dims = size === 'sm' ? 'size-14' : 'size-20'
   const semDados = score === null
   const hatchId = `hatch-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
@@ -32,9 +39,9 @@ export function ScoreStar({ score, size = 'md' }: { score: number | null; size?:
       </svg>
       {semDados ? (
         <span className="relative text-center text-[0.55rem] font-black uppercase leading-tight">
-          sem
+          {pendente ? 'em' : 'sem'}
           <br />
-          dados
+          {pendente ? 'cálculo' : 'dados'}
         </span>
       ) : (
         <span className={`relative font-display leading-none text-edge tabular-nums ${size === 'sm' ? 'text-xl' : 'text-3xl'}`}>

@@ -1,6 +1,6 @@
 import { CASA_LABEL, AREAS } from '../lib/areas.ts'
 import { formatDate, initials } from '../lib/format.ts'
-import { overallScore, sufficientAreaCount } from '../lib/score.ts'
+import { notasPendentes, overallScore, sufficientAreaCount } from '../lib/score.ts'
 import { useWeights } from '../lib/weights.tsx'
 import type { AreaKey, Card } from '../types.ts'
 import { AreaBar } from './AreaBar.tsx'
@@ -24,15 +24,16 @@ const CARGO: Record<Card['casa'], string> = {
 export function TrumpCard({ card, destaques, onAreaClick }: TrumpCardProps) {
   const { weights, isDefault } = useWeights()
   const score = overallScore(card, weights)
+  const pendente = notasPendentes(card)
   const byKey = new Map(card.areas.map((a) => [a.area, a]))
 
   return (
     <HoloFrame className="w-full max-w-sm">
       <article aria-labelledby={`nome-${card.id}`} className="card-frame toy relative rounded-[1.4rem] p-2">
         <div className="absolute -right-2 -top-4 z-10 flex rotate-12 flex-col items-center">
-          <ScoreStar score={score} />
+          <ScoreStar score={score} pendente={pendente} />
           <span className="toy-sm -mt-1 rounded-full bg-card px-2 text-[0.6rem] font-black uppercase tracking-wider">
-            {isDefault ? 'geral' : 'seus pesos'}
+            {pendente ? 'notas' : isDefault ? 'geral' : 'seus pesos'}
           </span>
         </div>
 
@@ -65,7 +66,7 @@ export function TrumpCard({ card, destaques, onAreaClick }: TrumpCardProps) {
 
           <p className="mx-3 mt-2 flex justify-between rounded-lg border-2 border-edge bg-accent-soft px-3 py-1 text-xs font-extrabold uppercase tracking-wider">
             <span>{CARGO[card.casa]}</span>
-            <span>Leg. {card.legislatura}</span>
+            <span>Leg. {card.mandato.legislatura}</span>
           </p>
 
           <div className="mx-3 my-3 space-y-1.5">
@@ -77,13 +78,14 @@ export function TrumpCard({ card, destaques, onAreaClick }: TrumpCardProps) {
                 icon={<AreaIcon area={key} />}
                 valor={byKey.get(key)?.valor ?? null}
                 destaque={destaques?.has(key)}
+                vazio={pendente ? 'em cálculo' : undefined}
                 onClick={onAreaClick && (() => onAreaClick(key))}
               />
             ))}
           </div>
 
           <footer className="flex justify-between border-t-2 border-dashed border-line/70 px-4 py-2 text-[0.65rem] font-semibold text-muted">
-            <span>{sufficientAreaCount(card)}/8 áreas com dados</span>
+            <span>{pendente ? 'notas em cálculo' : `${sufficientAreaCount(card)}/8 áreas com dados`}</span>
             <span className="tabular-nums">
               {card.uf} · {card.id_oficial} · {formatDate(card.atualizado_em)}
             </span>

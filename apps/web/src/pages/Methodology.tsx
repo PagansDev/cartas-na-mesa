@@ -1,4 +1,5 @@
 import { AREAS, SUBINDICADORES } from '../lib/areas.ts'
+import { IS_MOCK } from '../lib/data.ts'
 import { formatPercent } from '../lib/format.ts'
 
 export function Methodology() {
@@ -7,8 +8,9 @@ export function Methodology() {
       <header className="space-y-2">
         <h1 className="font-display text-4xl">Metodologia: as regras do jogo</h1>
         <p className="font-semibold text-muted">
-          Versão <strong>0.0-mock</strong>. Esta página descreve a metodologia planejada; na prova de
-          conceito os números são fictícios.
+          {IS_MOCK
+            ? 'Prova de conceito: os números são fictícios. Esta página descreve a metodologia planejada.'
+            : 'Os fatos das cartas (mandato, propostas, votações, presença, discursos e gastos) já vêm das fontes oficiais. As notas por área descritas abaixo ainda estão em cálculo.'}
         </p>
       </header>
 
@@ -49,6 +51,27 @@ export function Methodology() {
       </section>
 
       <section className="space-y-2">
+        <h2 className="font-display text-2xl">Os fatos da carta</h2>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Tudo é contado só nos períodos em que o parlamentar estava no exercício do mandato.</li>
+          <li>
+            Propostas de lei são PEC, projetos de lei complementar e ordinária e projetos de decreto
+            legislativo ou de resolução. Requerimentos, emendas e pareceres aparecem à parte.
+          </li>
+          <li>
+            Votações: votações nominais do plenário. Mede participação, nunca o lado do voto. Votação
+            secreta conta como voto registrado.
+          </li>
+          <li>
+            Presença: na Câmara, sessões deliberativas com lista de presença publicada. O Senado não
+            publica lista por sessão, então usamos as sessões que tiveram votação nominal.
+          </li>
+          <li>Gastos: valor da cota parlamentar por ano, comparado com a mediana da casa.</li>
+          <li>Nenhum desses fatos entra sozinho no score.</li>
+        </ul>
+      </section>
+
+      <section className="space-y-2">
         <h2 className="font-display text-2xl">Score geral e pesos</h2>
         <p>
           Média ponderada das áreas com dados suficientes. Os pesos padrão são iguais e você pode mudá-los
@@ -76,6 +99,10 @@ export function Methodology() {
         <h2 className="font-display text-2xl">Limitações conhecidas e changelog</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>0.0-mock (01/11/2026): prova de conceito da interface com dados fictícios.</li>
+          <li>
+            0.3-etapa3 (02/11/2026): cartas reais da 57ª legislatura, Câmara e Senado, só com fatos; notas
+            por área ainda não calculadas.
+          </li>
         </ul>
       </section>
 

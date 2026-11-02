@@ -1,22 +1,22 @@
 import { Dices, Swords } from 'lucide-react'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { AreaIcon } from '../components/AreaIcon.tsx'
 import { CardBack } from '../components/CardBack.tsx'
+import { Carregando } from '../components/Carregando.tsx'
 import { TrumpCard } from '../components/TrumpCard.tsx'
 import { WeightsPanel } from '../components/WeightsPanel.tsx'
 import { AREA_LABEL, AREAS, CASA_LABEL } from '../lib/areas.ts'
-import { getCard, getCards } from '../lib/data.ts'
-import { overallScore } from '../lib/score.ts'
+import { carregarCarta, carregarIndice } from '../lib/data.ts'
+import { formatBRL, formatNumber, formatPercent } from '../lib/format.ts'
+import { notasPendentes, overallScore } from '../lib/score.ts'
 import { useWeights } from '../lib/weights.tsx'
 import type { AreaKey, Card } from '../types.ts'
 
-const cards = getCards()
-
 export function Compare() {
   const [params, setParams] = useSearchParams()
-  const a = getCard(params.get('a') ?? '')
-  const b = getCard(params.get('b') ?? '')
+  const idA = params.get('a') ?? ''
+  const idB = params.get('b') ?? ''
 
   const choose = (slot: 'a' | 'b', id: string) => {
     const next = new URLSearchParams(params)
@@ -38,18 +38,20 @@ export function Compare() {
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Picker label="Primeira carta" value={a?.id ?? ''} onChange={(id) => choose('a', id)} />
-        <Picker label="Segunda carta" value={b?.id ?? ''} onChange={(id) => choose('b', id)} />
+        <Picker label="Primeira carta" value={idA} onChange={(id) => choose('a', id)} />
+        <Picker label="Segunda carta" value={idB} onChange={(id) => choose('b', id)} />
       </div>
 
-      <WeightsPanel />
-
-      <Comparison a={a} b={b} />
+      {/* Trocar de carta só recarrega o duelo, não os seletores. */}
+      <Carregando fallback={<Duelo destaquesA={new Set()} destaquesB={new Set()} />}>
+        <Duelando idA={idA} idB={idB} />
+      </Carregando>
     </div>
   )
 }
 
 function Picker({ label, value, onChange }: { label: string; value: string; onChange: (id: string) => void }) {
+  const cards = use(carregarIndice())
   return (
     <label className="grid gap-1 text-sm font-extrabold">
       {label}
@@ -65,7 +67,7 @@ function Picker({ label, value, onChange }: { label: string; value: string; onCh
               .filter((c) => c.casa === casa)
               .map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.nome} ({c.partido}-{c.uf})
+                  {c.nome} ({c.partido}-{c.uf}){!c.em_exercicio && ' · fora do mandato'}
                 </option>
               ))}
           </optgroup>
@@ -76,6 +78,115 @@ function Picker({ label, value, onChange }: { label: string; value: string; onCh
 }
 
 const valor = (card: Card, key: AreaKey) => card.areas.find((x) => x.area === key)?.valor ?? null
+
+function Duelando({ idA, idB }: { idA: string; idB: string }) {
+  // As duas buscas começam juntas; `use` só espera.
+  const pa = idA ? carregarCarta(idA) : null
+  const pb = idB ? carregarCarta(idB) : null
+  const a = pa ? (use(pa) ?? undefined) : undefined
+  const b = pb ? (use(pb) ?? undefined) : undefined
+  const temNotas = (a && !notasPendentes(a)) || (b && !notasPendentes(b))
+  return (
+    <>
+      {temNotas && <WeightsPanel />}
+      {temNotas || !a || !b ? (
+        <Comparison a={a} b={b} />
+      ) : (
+        <>
+          <p className="hatch rounded-2xl border-2 border-dashed border-muted/60 p-4 text-sm font-semibold text-muted">
+            As rodadas por área começam quando as notas forem calculadas. Por enquanto, compare os fatos
+            coletados, lado a lado.
+          </p>
+          <Duelo a={a} b={b} destaquesA={new Set()} destaquesB={new Set()} />
+        </>
+      )}
+      {a && b && <Fatos a={a} b={b} />}
+    </>
+  )
+}
+
+function Duelo({ a, b, destaquesA, destaquesB }: { a?: Card; b?: Card; destaquesA: Set<AreaKey>; destaquesB: Set<AreaKey> }) {
+  return (
+    <div className="grid items-center justify-items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
+      <Slot card={a} destaques={destaquesA} label="Escolha a primeira carta" />
+      <VsBadge />
+      <Slot card={b} destaques={destaquesB} label="Escolha a segunda carta" />
+    </div>
+  )
+}
+
+const soma = <T,>(itens: T[], f: (x: T) => number) => itens.reduce((acc, x) => acc + f(x), 0)
+
+/** Fatos sem vencedor: aqui ninguém "ganha" por gastar menos ou propor mais. */
+function Fatos({ a, b }: { a: Card; b: Card }) {
+  const anoGasto = Number(a.atualizado_em.slice(0, 4)) - 1
+  const linhas: { rotulo: string; f: (c: Card) => string | null }[] = [
+    {
+      rotulo: 'Presença em plenário',
+      f: (c) => {
+        const s = soma(c.presenca, (p) => p.sessoes)
+        return s > 0 ? formatPercent(soma(c.presenca, (p) => p.presentes) / s) : null
+      },
+    },
+    {
+      rotulo: 'Participação em votações nominais',
+      f: (c) => {
+        const n = soma(c.votacoes, (v) => v.nominais_em_exercicio)
+        return n > 0 ? formatPercent(soma(c.votacoes, (v) => v.votou) / n) : null
+      },
+    },
+    { rotulo: 'Propostas como autor(a) principal', f: (c) => formatNumber(c.proposicoes.autoria_principal) },
+    { rotulo: 'Propostas como coautor(a)', f: (c) => formatNumber(c.proposicoes.coautoria) },
+    { rotulo: 'Discursos em plenário', f: (c) => (c.discursos === null ? null : formatNumber(c.discursos)) },
+    {
+      rotulo: `Cota parlamentar em ${anoGasto}`,
+      f: (c) => {
+        const g = c.gastos.find((x) => x.ano === anoGasto)
+        return g ? formatBRL(g.total) : null
+      },
+    },
+  ]
+  return (
+    <section aria-labelledby="titulo-fatos" className="toy overflow-x-auto rounded-2xl bg-card">
+      <h2 id="titulo-fatos" className="px-4 pt-4 font-display text-xl">
+        Fatos lado a lado
+      </h2>
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b-2 border-edge text-left text-muted">
+            <th scope="col" className="px-3 py-2 font-medium sm:px-4">Fato</th>
+            <th scope="col" className="px-2 py-2 text-right font-medium">{a.nome}</th>
+            <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">{b.nome}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map(({ rotulo, f }) => (
+            <tr key={rotulo} className="border-b border-line last:border-0">
+              <th scope="row" className="px-3 py-2 text-left font-medium sm:px-4">{rotulo}</th>
+              {[a, b].map((c, i) => {
+                const v = f(c)
+                return (
+                  <td key={c.id} className={`py-2 text-right tabular-nums ${i ? 'px-3 sm:px-4' : 'px-2'}`}>
+                    {v ?? (
+                      <span className="hatch inline-block whitespace-nowrap rounded-full border-2 border-dashed border-muted/60 px-2 py-0.5 text-xs font-bold text-muted">
+                        s/ dados
+                      </span>
+                    )}
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="px-4 pb-4 pt-2 text-xs text-muted">
+        Nenhuma linha decide o duelo e nenhuma entra no score. Contagens só nos períodos em exercício; cada
+        número tem a fonte na página da carta.
+        {a.casa !== b.casa && ' Câmara e Senado medem presença de formas diferentes (veja na página da carta).'}
+      </p>
+    </section>
+  )
+}
 
 function Comparison({ a, b }: { a?: Card; b?: Card }) {
   const { weights } = useWeights()
@@ -96,13 +207,7 @@ function Comparison({ a, b }: { a?: Card; b?: Card }) {
     }
   }
 
-  const duel = (
-    <div className="grid items-center justify-items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
-      <Slot card={a} destaques={destaquesA} label="Escolha a primeira carta" />
-      <VsBadge />
-      <Slot card={b} destaques={destaquesB} label="Escolha a segunda carta" />
-    </div>
-  )
+  const duel = <Duelo a={a} b={b} destaquesA={destaquesA} destaquesB={destaquesB} />
   if (!a || !b) return duel
 
   const sortear = () => {

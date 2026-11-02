@@ -1,4 +1,4 @@
-// Formato do JSON por parlamentar em data/cards/. Espelha o modelo de dados do HANDSOFF.
+// Formato dos JSONs em data/cards/{legislatura}/. Espelha packages/etl/src/etl/models.py.
 
 export type Casa = 'camara' | 'senado'
 
@@ -41,15 +41,52 @@ export interface Area {
   subindicadores: Subindicador[]
 }
 
-export interface Gastos extends Fonte {
+export interface Periodo {
+  inicio: string
+  fim: string
+}
+
+export interface Mandato {
+  legislatura: number
+  inicio: string
+  fim: string
+  situacao: string | null
+  condicao_eleitoral: string | null
+  periodos_exercicio: Periodo[]
+}
+
+/** Propostas de norma (PEC, PLP, PL, PDL, PRC/PRS) e, à parte, os demais tipos. */
+export interface ResumoProposicoes {
+  autoria_principal: number
+  coautoria: number
+  por_tipo_principal: Record<string, number>
+  outras_autoria_principal: number
+  outras_coautoria: number
+}
+
+/** Votações nominais em plenário no ano, durante os períodos em exercício. */
+export interface VotacoesAno {
+  ano: number
+  nominais_em_exercicio: number
+  votou: number
+}
+
+export interface PresencaAno extends Fonte {
+  /** Câmara: lista de presença das sessões. Senado: sessões com votação nominal. */
+  base: 'lista_presenca' | 'votacoes_nominais'
+  ano: number
+  sessoes: number
+  sessoes_sem_lista: number
+  presentes: number
+  dias_com_sessao: number
+  dias_presente: number
+}
+
+export interface GastoAno extends Fonte {
   ano: number
   total: number
   mediana_casa: number
-}
-
-export interface Presenca extends Fonte {
-  sessoes: number
-  presentes: number
+  parlamentares_na_mediana: number
 }
 
 /** Só condenações com trânsito em julgado ou inelegibilidade registrada (princípio 2). */
@@ -69,11 +106,81 @@ export interface Card {
   partido: string
   uf: string
   foto_url: string | null
-  legislatura: number
+  perfil: Fonte
+  mandato: Mandato
+  proposicoes: ResumoProposicoes
+  votacoes: VotacoesAno[]
+  presenca: PresencaAno[]
+  /** null = não coletado (a API falhou), diferente de 0 discursos. */
+  discursos: number | null
+  gastos: GastoAno[]
+  /** Vazio = notas ainda não calculadas (Etapa 5), diferente de "dados insuficientes". */
   areas: Area[]
-  gastos: Gastos | null
-  presenca: Presenca | null
-  condenacoes: Condenacao[]
+  /** Curadoria manual. Ausente = curadoria ainda não feita, não "nenhuma condenação". */
+  condenacoes?: Condenacao[]
   metodologia_versao: string
   atualizado_em: string
+}
+
+/** Item de `index.json`, mais as notas por área quando existirem. */
+export interface Resumo {
+  id: string
+  casa: Casa
+  nome: string
+  partido: string
+  uf: string
+  foto_url: string | null
+  em_exercicio: boolean
+  areas: Area[]
+}
+
+export interface Proposicao {
+  id_oficial: string
+  sigla_tipo: string
+  numero: string
+  ano: string
+  ementa: string
+  data_apresentacao: string | null
+  autor_principal: boolean
+  temas: string[]
+  situacao: string | null
+}
+
+export interface OutrasProposicoes {
+  sigla_tipo: string
+  descricao: string
+  autoria_principal: number
+  coautoria: number
+}
+
+export interface Discurso extends Fonte {
+  data: string
+  tipo: string | null
+  fase: string | null
+  trecho: string
+}
+
+/** Listas longas, carregadas só quando o leitor abre a seção. */
+export interface Detalhe {
+  id: string
+  fetched_at: string
+  /** Modelo da URL oficial de cada proposição: troque `{id}` pelo `id_oficial`. */
+  proposicao_url: string
+  proposicoes: Proposicao[]
+  outras_proposicoes: OutrasProposicoes[]
+  outras_proposicoes_fontes: string[]
+  /** [id da votação, voto]. Descrição e fonte ficam em `votacoes-{casa}.json`. */
+  votos: [string, string][]
+  discursos: Discurso[] | null
+}
+
+export interface Votacao {
+  data: string
+  descricao: string
+  source_url: string | null
+}
+
+export interface Votacoes extends Fonte {
+  /** `source_url` é o modelo da URL de cada votação (`{id}`), a menos que o item traga a sua. */
+  itens: Record<string, Votacao>
 }
