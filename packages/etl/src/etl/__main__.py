@@ -3,19 +3,18 @@
 - `fetch`: baixa para `data/raw/` (rede).
 - `build`: lê só `data/raw/` (nunca a rede) e grava `data/cards/{legislatura}/`.
 
-Na Etapa 1 os dois comandos cobrem um deputado (o de referência, por padrão).
+Etapa 2: todos os deputados da legislatura escolhida.
 """
 
 import argparse
 
-from etl.config import DEPUTADO_REFERENCIA, LEGISLATURAS, RAW_DIR
+from etl.config import LEGISLATURAS, RAW_DIR
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="etl")
     parser.add_argument("command", choices=("fetch", "build"))
     parser.add_argument("--legislatura", type=int, default=57, choices=sorted(LEGISLATURAS))
-    parser.add_argument("--deputado", type=int, default=DEPUTADO_REFERENCIA)
     args = parser.parse_args(argv)
 
     from etl.http import Fetcher
@@ -25,7 +24,12 @@ def main(argv: list[str] | None = None) -> int:
 
         with Fetcher() as fetcher:
             coleta.coletar_lote(fetcher, args.legislatura)
-            coleta.coletar_deputado(fetcher, args.deputado, args.legislatura)
+            pendentes = coleta.coletar_deputados(fetcher, args.legislatura)
+        if pendentes:
+            print(
+                f"etl fetch: {len(pendentes)} deputados com pendência; rode de novo para completar"
+            )
+            return 1
         return 0
 
     from etl.camara import cartas
@@ -35,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
         print("etl build: data/raw/ vazio, nada a construir (rode `pnpm fetch` antes)")
         return 0
     with Fetcher(offline=True) as fetcher:
-        path = cartas.gravar(fetcher, args.deputado, args.legislatura)
+        path = cartas.gravar(fetcher, args.legislatura)
     print(f"etl build: {path}")
     return 0
 

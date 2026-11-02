@@ -7,6 +7,7 @@ Toda resposta é gravada em `data/raw/` antes de qualquer transformação, junto
 import hashlib
 import json
 import random
+import threading
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -64,6 +65,7 @@ class Fetcher:
         self.max_attempts = max_attempts
         self.offline = offline
         self._last_request = 0.0
+        self._lock = threading.Lock()  # o ritmo mínimo vale para todas as threads juntas
         self._client = client or httpx.Client(
             timeout=timeout,
             follow_redirects=True,
@@ -82,10 +84,11 @@ class Fetcher:
     # -- rede ---------------------------------------------------------------------------------
 
     def _pace(self) -> None:
-        wait = self.min_interval - (time.monotonic() - self._last_request)
-        if wait > 0:
-            time.sleep(wait)
-        self._last_request = time.monotonic()
+        with self._lock:
+            wait = self.min_interval - (time.monotonic() - self._last_request)
+            if wait > 0:
+                time.sleep(wait)
+            self._last_request = time.monotonic()
 
     def _backoff(self, attempt: int, response: httpx.Response | None) -> float:
         # `retry-after` só vale para 429/503: a Câmara manda `retry-after: 30` em toda resposta.
@@ -145,7 +148,10 @@ class Fetcher:
         cached = Cached(url, now_iso(), response.json())
         path.parent.mkdir(parents=True, exist_ok=True)
         envelope = {"url": cached.url, "fetched_at": cached.fetched_at, "body": cached.body}
-        path.write_text(json.dumps(envelope, ensure_ascii=False), encoding="utf-8")
+        # Escrita atômica: uma coleta interrompida nunca deixa JSON pela metade no cache.
+        tmp = path.with_name(f"{path.name}.{threading.get_ident()}.part")
+        tmp.write_text(json.dumps(envelope, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(path)
         return cached
 
     def download(self, url: str, *, refresh: bool = False) -> tuple[Path, str]:

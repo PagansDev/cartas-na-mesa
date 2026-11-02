@@ -1,37 +1,60 @@
-"""Construção da carta de um deputado a partir de `data/raw/` (sem rede).
+"""Cartas da Câmara a partir de `data/raw/` (sem rede), para todos os deputados da legislatura.
 
-Etapa 1: só fatos coletados, cada um com fonte. As notas por área (Etapa 5) dependem da casa
-inteira, porque são percentis dentro da mesma casa e legislatura.
+Os arquivos em lote são lidos uma vez e agregados por deputado. As notas por área (Etapa 5)
+dependem da casa inteira, porque são percentis dentro da mesma casa e legislatura.
 """
 
 import json
+import shutil
+from collections import defaultdict
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
 import polars as pl
+from pydantic import BaseModel
 
 from etl.camara import api, arquivos
 from etl.config import CARDS_DIR, LEGISLATURAS, Legislatura
-from etl.http import Fetcher
+from etl.http import Cached, Fetcher
 from etl.models import (
     Card,
+    Detalhe,
     Discurso,
+    Fonte,
     GastoAno,
+    IndiceItem,
     Mandato,
+    OutrasProposicoes,
     Periodo,
     PresencaAno,
     Proposicao,
     ResumoProposicoes,
-    ResumoVotacoes,
-    Voto,
+    Votacao,
+    Votacoes,
+    VotacoesAno,
 )
 
-METODOLOGIA_VERSAO = "0.1-etapa1"
+METODOLOGIA_VERSAO = "0.2-etapa2"
+# Propostas de norma: emenda constitucional, lei complementar, lei, decreto legislativo e
+# resolução. É o que entra item a item no detalhe e, na Etapa 5, em "Produção relevante".
+TIPOS_NORMA = ["PEC", "PLP", "PL", "PDL", "PRC"]
+URL_PROPOSICAO = f"{api.BASE}/proposicoes/{{id}}"
 URL_VOTACAO = f"{api.BASE}/votacoes/{{id}}"
+NAO_VOTOU = "Não votou"
+NAO_DIVULGADO = "Não divulgado"
 
 
 def _data(s: str | None) -> date | None:
     return date.fromisoformat(s[:10]) if s else None
+
+
+def _num(col: str) -> pl.Expr:
+    return pl.col(col).cast(pl.Float64, strict=False).fill_null(0)
+
+
+def _dia(col: str) -> pl.Expr:
+    return pl.col(col).str.slice(0, 10).str.to_date()
 
 
 def periodos_exercicio(historico: list[dict], leg: Legislatura, ate: date) -> list[Periodo]:
@@ -53,27 +76,29 @@ def periodos_exercicio(historico: list[dict], leg: Legislatura, ate: date) -> li
         if h["situacao"] == "Exercício" and inicio is None:
             inicio = max(dia, leg.inicio)
         elif h["situacao"] != "Exercício" and inicio is not None:
-            periodos.append(Periodo(inicio=inicio, fim=dia))
+            if dia > inicio:
+                periodos.append(Periodo(inicio=inicio, fim=dia))
             inicio = None
     if inicio is not None and inicio <= fim_leg:
         periodos.append(Periodo(inicio=inicio, fim=fim_leg))
     return periodos
 
 
-def _num(col: str) -> pl.Expr:
-    return pl.col(col).cast(pl.Float64, strict=False).fill_null(0)
+@dataclass
+class _Fontes:
+    arquivos: list[arquivos.Arquivo]
 
+    @property
+    def urls(self) -> list[str]:
+        return [a.url for a in self.arquivos]
 
-def _no_exercicio(col: str, periodos: list[Periodo]) -> pl.Expr:
-    dia = pl.col(col).str.slice(0, 10).str.to_date()
-    expr = pl.lit(False)
-    for p in periodos:
-        expr = expr | dia.is_between(p.inicio, p.fim)
-    return expr
+    @property
+    def fetched_at(self) -> str:
+        return max(a.fetched_at for a in self.arquivos)
 
 
 class Lote:
-    """Arquivos em lote de vários anos, lidos sob demanda e com URL/`fetched_at` por ano."""
+    """Arquivos em lote de vários anos, com URL e `fetched_at` por ano."""
 
     def __init__(self, fetcher: Fetcher, anos: list[int]) -> None:
         self.fetcher = fetcher
@@ -90,16 +115,42 @@ class Lote:
         return pl.concat(frames, how="diagonal_relaxed")
 
 
-def proposicoes(lote: Lote, dep: str, leg: Legislatura) -> ResumoProposicoes:
+def _em_exercicio(eventos: pl.DataFrame, periodos: pl.DataFrame, col: str) -> pl.DataFrame:
+    """Cruza eventos datados com os períodos de exercício: uma linha por (deputado, evento)."""
+    return (
+        eventos.join(periodos, how="cross")
+        .filter(pl.col(col).is_between(pl.col("inicio"), pl.col("fim")))
+        .drop("inicio", "fim")
+        .unique(["dep", "id"])
+    )
+
+
+@dataclass
+class ProposicoesDep:
+    normas: list[Proposicao] = field(default_factory=list)
+    outras: list[OutrasProposicoes] = field(default_factory=list)
+
+
+def proposicoes(lote: Lote, leg: Legislatura) -> dict[str, ProposicoesDep]:
+    """Proposições apresentadas na legislatura, por deputado autor ou coautor.
+
+    Só as propostas de norma vão item a item para o detalhe. Os demais tipos (requerimentos,
+    emendas, pareceres, expediente) viram contagem: um membro da Mesa assina milhares de
+    pareceres por legislatura, e isso não é produção legislativa dele.
+    """
     autoria = (
         lote.ler("proposicoesAutores")
-        .filter(pl.col("idDeputadoAutor") == dep)
-        .select(
-            "idProposicao",
-            # Autor principal é quem assina primeiro; `proponente` vale 1 também para coautores.
-            (pl.col("ordemAssinatura") == "1").alias("principal"),
-        )
+        .filter(pl.col("idDeputadoAutor").is_not_null())
+        .group_by(pl.col("idDeputadoAutor").alias("dep"), "idProposicao")
+        # Autor principal é quem assina primeiro; `proponente` vale 1 também para coautores.
+        .agg((pl.col("ordemAssinatura") == "1").any().alias("principal"))
+    )
+    base = (
+        lote.ler("proposicoes")
+        .rename({"id": "idProposicao"})
+        .filter(_dia("dataApresentacao").is_between(leg.inicio, leg.fim))
         .unique("idProposicao")
+        .join(autoria, on="idProposicao")
     )
     temas = (
         lote.ler("proposicoesTemas")
@@ -107,136 +158,174 @@ def proposicoes(lote: Lote, dep: str, leg: Legislatura) -> ResumoProposicoes:
         .group_by("idProposicao")
         .agg(pl.col("tema").unique().sort())
     )
-    df = (
-        lote.ler("proposicoes")
-        .rename({"id": "idProposicao"})
-        .join(autoria, on="idProposicao")
+    normas = (
+        base.filter(pl.col("siglaTipo").is_in(TIPOS_NORMA))
         .join(temas, on="idProposicao", how="left")
-        .filter(
-            pl.col("dataApresentacao")
-            .str.slice(0, 10)
-            .str.to_date()
-            .is_between(leg.inicio, leg.fim)
-        )
-        .unique("idProposicao")
         .sort("dataApresentacao", "idProposicao", descending=True)
         .collect()
     )
-    itens = [
-        Proposicao(
-            id_oficial=r["idProposicao"],
-            sigla_tipo=r["siglaTipo"],
-            numero=r["numero"],
-            ano=r["ano"],
-            ementa=(r["ementa"] or "").strip(),
-            data_apresentacao=_data(r["dataApresentacao"]),
-            autor_principal=r["principal"],
-            temas=r["tema"] or [],
-            situacao=r["ultimoStatus_descricaoSituacao"],
-            source_url=r["uri"],
-            fetched_at=r["_fetched_at"],
+    outras = (
+        base.filter(~pl.col("siglaTipo").is_in(TIPOS_NORMA))
+        .group_by("dep", "siglaTipo")
+        .agg(
+            pl.col("descricaoTipo").mode().first().alias("descricao"),
+            pl.col("principal").sum().alias("autoria_principal"),
+            (~pl.col("principal")).sum().alias("coautoria"),
         )
-        for r in df.iter_rows(named=True)
-    ]
-    principais = [p for p in itens if p.autor_principal]
+        .sort("dep", "autoria_principal", "siglaTipo", descending=[False, True, False])
+        .collect()
+    )
+
+    por_dep: dict[str, ProposicoesDep] = defaultdict(ProposicoesDep)
+    for r in normas.iter_rows(named=True):
+        por_dep[r["dep"]].normas.append(
+            Proposicao(
+                id_oficial=r["idProposicao"],
+                sigla_tipo=r["siglaTipo"],
+                numero=r["numero"],
+                ano=r["ano"],
+                ementa=(r["ementa"] or "").strip(),
+                data_apresentacao=_data(r["dataApresentacao"]),
+                autor_principal=r["principal"],
+                temas=r["tema"] or [],
+                situacao=r["ultimoStatus_descricaoSituacao"] or None,
+            )
+        )
+    for r in outras.iter_rows(named=True):
+        por_dep[r.pop("dep")].outras.append(OutrasProposicoes(sigla_tipo=r.pop("siglaTipo"), **r))
+    return por_dep
+
+
+def resumo_proposicoes(props: ProposicoesDep) -> ResumoProposicoes:
+    principais = [p for p in props.normas if p.autor_principal]
     por_tipo: dict[str, int] = {}
     for p in principais:
         por_tipo[p.sigla_tipo] = por_tipo.get(p.sigla_tipo, 0) + 1
     return ResumoProposicoes(
         autoria_principal=len(principais),
-        coautoria=len(itens) - len(principais),
-        por_tipo_principal=dict(sorted(por_tipo.items(), key=lambda kv: -kv[1])),
-        itens=itens,
+        coautoria=len(props.normas) - len(principais),
+        por_tipo_principal=dict(sorted(por_tipo.items(), key=lambda kv: (-kv[1], kv[0]))),
+        outras_autoria_principal=sum(o.autoria_principal for o in props.outras),
+        outras_coautoria=sum(o.coautoria for o in props.outras),
     )
 
 
-def votacoes(lote: Lote, dep: str, periodos: list[Periodo]) -> ResumoVotacoes:
-    votos = lote.ler("votacoesVotos")
+def votacoes(lote: Lote, periodos: pl.DataFrame) -> tuple[Votacoes, dict[str, list], pl.DataFrame]:
+    """Votações nominais em plenário e o voto de cada deputado em exercício em cada uma."""
+    votos = lote.ler("votacoesVotos").select(
+        "idVotacao", pl.col("deputado_id").alias("dep"), "voto"
+    )
     # Nominal = tem voto individual registrado. Simbólicas não entram em participação.
     nominais = (
         lote.ler("votacoes")
-        .filter(pl.col("siglaOrgao") == "PLEN", _no_exercicio("data", periodos))
-        .join(votos.select("idVotacao").unique(), left_on="id", right_on="idVotacao")
-        .select("id", "data", "descricao", "_fetched_at")
-    )
-    do_dep = votos.filter(pl.col("deputado_id") == dep).select("idVotacao", "voto")
-    df = (
-        nominais.join(do_dep, left_on="id", right_on="idVotacao", how="left")
+        .filter(pl.col("siglaOrgao") == "PLEN")
+        .join(votos.select("idVotacao").unique(), left_on="id", right_on="idVotacao", how="semi")
+        .select("id", _dia("data").alias("data"), "descricao", "_fetched_at")
         .unique("id")
-        .sort("data", "id", descending=True)
         .collect()
     )
-    itens = [
-        Voto(
-            id_votacao=r["id"],
-            data=_data(r["data"]),
-            descricao=(r["descricao"] or "").strip(),
-            # Câmara lista só quem votou: quem estava em exercício e não aparece, não votou.
-            voto=r["voto"] or "Não votou",
-            source_url=URL_VOTACAO.format(id=r["id"]),
-            fetched_at=r["_fetched_at"],
-        )
-        for r in df.iter_rows(named=True)
-    ]
-    votou = sum(1 for v in itens if v.voto != "Não votou")
-    return ResumoVotacoes(
-        nominais_em_exercicio=len(itens), votou=votou, nao_votou=len(itens) - votou, itens=itens
+    tabela = Votacoes(
+        source_url=URL_VOTACAO,
+        fetched_at=max(nominais["_fetched_at"]),
+        itens={
+            r["id"]: Votacao(data=r["data"], descricao=(r["descricao"] or "").strip())
+            for r in nominais.sort("data", "id").iter_rows(named=True)
+        },
     )
+    df = (
+        _em_exercicio(nominais.select("id", "data"), periodos, "data")
+        .join(votos.collect(), left_on=["dep", "id"], right_on=["dep", "idVotacao"], how="left")
+        .with_columns(
+            # Câmara lista só quem votou: quem estava em exercício e não aparece, não votou.
+            # Em votação secreta (ex.: indicação ao TCU) o votante aparece com voto vazio.
+            pl.when(pl.col("voto").is_null())
+            .then(pl.lit(NAO_VOTOU))
+            .when(pl.col("voto") == "")
+            .then(pl.lit(NAO_DIVULGADO))
+            .otherwise("voto")
+            .alias("voto")
+        )
+        .unique(["dep", "id"])
+        .sort("dep", "data", "id", descending=[False, True, True])
+    )
+    por_dep: dict[str, list] = defaultdict(list)
+    for dep, vid, voto in df.select("dep", "id", "voto").iter_rows():
+        por_dep[dep].append((vid, voto))
+    por_ano = df.group_by("dep", pl.col("data").dt.year().alias("ano")).agg(
+        pl.len().alias("nominais_em_exercicio"), (pl.col("voto") != NAO_VOTOU).sum().alias("votou")
+    )
+    return tabela, por_dep, por_ano
 
 
-def presenca(lote: Lote, dep: str, periodos: list[Periodo]) -> list[PresencaAno]:
-    """Presença nas sessões deliberativas do plenário, por ano.
+def presenca(lote: Lote, periodos: pl.DataFrame) -> dict[str, list[PresencaAno]]:
+    """Presença nas sessões deliberativas do plenário, por deputado e ano.
 
     Algumas sessões não têm lista de presença publicada (nem no lote nem na API). Elas ficam
     fora da conta em vez de virar falta: ausência de dado não é ausência do deputado.
     """
-    resultado = []
+    por_dep: dict[str, list[PresencaAno]] = defaultdict(list)
     pares = zip(lote.arquivos("eventos"), lote.arquivos("eventosPresencaDeputados"), strict=True)
     for ev, pres in pares:
-        presencas = arquivos.ler(pres).select(pl.col("idEvento").alias("id"), "idDeputado")
-        com_registro = presencas.select("id").unique().collect()
+        presencas = (
+            arquivos.ler(pres)
+            .select(pl.col("idEvento").alias("id"), pl.col("idDeputado").alias("dep"))
+            .unique()
+            .collect()
+        )
         sessoes = (
             arquivos.ler(ev)
             .filter(
                 pl.col("descricaoTipo") == "Sessão Deliberativa",
                 pl.col("localCamara.nome") == "Plenário da Câmara dos Deputados",
                 pl.col("situacao").str.starts_with("Encerrada"),
-                _no_exercicio("dataHoraInicio", periodos),
             )
-            .select("id", pl.col("dataHoraInicio").str.slice(0, 10).alias("dia"))
+            .select("id", _dia("dataHoraInicio").alias("dia"))
             .collect()
+            .with_columns(pl.col("id").is_in(presencas["id"].unique().implode()).alias("com_lista"))
         )
         if sessoes.height == 0:
             continue
-        com_lista = sessoes.join(com_registro, on="id", how="semi")
-        do_dep = presencas.filter(pl.col("idDeputado") == dep).select("id").collect()
-        presente = com_lista.join(do_dep, on="id", how="semi")
-        resultado.append(
-            PresencaAno(
-                ano=int(sessoes["dia"][0][:4]),
-                sessoes=com_lista.height,
-                sessoes_sem_lista=sessoes.height - com_lista.height,
-                presentes=presente.height,
-                dias_com_sessao=com_lista["dia"].n_unique(),
-                dias_presente=presente["dia"].n_unique(),
-                source_url=pres.url,
-                fetched_at=pres.fetched_at,
+        ano = sessoes["dia"][0].year
+        df = (
+            _em_exercicio(sessoes, periodos, "dia")
+            .join(
+                presencas.with_columns(pl.lit(True).alias("presente")), on=["dep", "id"], how="left"
             )
+            .with_columns(pl.col("presente").fill_null(False))
         )
-    return resultado
+        com_lista = df.filter("com_lista")
+        agg = (
+            df.group_by("dep")
+            .agg((~pl.col("com_lista")).sum().alias("sessoes_sem_lista"))
+            .join(
+                com_lista.group_by("dep").agg(
+                    pl.len().alias("sessoes"),
+                    pl.col("presente").sum().alias("presentes"),
+                    pl.col("dia").n_unique().alias("dias_com_sessao"),
+                    pl.col("dia").filter("presente").n_unique().alias("dias_presente"),
+                ),
+                on="dep",
+                how="left",
+            )
+            .fill_null(0)
+        )
+        for r in agg.iter_rows(named=True):
+            por_dep[r.pop("dep")].append(
+                PresencaAno(ano=ano, source_url=pres.url, fetched_at=pres.fetched_at, **r)
+            )
+    return por_dep
 
 
-def gastos(fetcher: Fetcher, dep: str, leg: Legislatura) -> list[GastoAno]:
+def gastos(fetcher: Fetcher, leg: Legislatura) -> dict[str, list[GastoAno]]:
     """Cota parlamentar por ano de competência, com a regra da página oficial do deputado.
 
     A página soma `vlrDocumento - vlrGlosa` por `numAno`/`numMes`. O `vlrLiquido` não serve: as
     linhas de "complementação do auxílio-moradia" vêm com valor líquido negativo.
     """
-    valor = _num("vlrDocumento") - _num("vlrGlosa")
-    resultado = []
+    por_dep: dict[str, list[GastoAno]] = defaultdict(list)
     for ano in leg.anos():
         cota = arquivos.baixar_cota(fetcher, ano)
-        por_dep = (
+        totais = (
             arquivos.ler(cota)
             .filter(
                 pl.col("ideCadastro").is_not_null(),  # sem ID = liderança, não deputado
@@ -244,23 +333,24 @@ def gastos(fetcher: Fetcher, dep: str, leg: Legislatura) -> list[GastoAno]:
                 pl.col("numAno") == str(ano),
             )
             .group_by("ideCadastro")
-            .agg(valor.sum().alias("total"))
+            .agg((_num("vlrDocumento") - _num("vlrGlosa")).sum().alias("total"))
             .collect()
         )
-        meu = por_dep.filter(pl.col("ideCadastro") == dep)
-        if meu.height == 0:
+        if totais.height == 0:
             continue
-        resultado.append(
-            GastoAno(
-                ano=ano,
-                total=round(meu["total"][0], 2),
-                mediana_casa=round(por_dep["total"].median(), 2),
-                deputados_na_mediana=por_dep.height,
-                source_url=cota.url,
-                fetched_at=cota.fetched_at,
+        mediana = round(totais["total"].median(), 2)
+        for dep, total in totais.iter_rows():
+            por_dep[dep].append(
+                GastoAno(
+                    ano=ano,
+                    total=round(total, 2),
+                    mediana_casa=mediana,
+                    deputados_na_mediana=totais.height,
+                    source_url=cota.url,
+                    fetched_at=cota.fetched_at,
+                )
             )
-        )
-    return resultado
+    return por_dep
 
 
 def discursos(fetcher: Fetcher, dep: str, leg: Legislatura) -> list[Discurso]:
@@ -279,53 +369,149 @@ def discursos(fetcher: Fetcher, dep: str, leg: Legislatura) -> list[Discurso]:
                 fetched_at=page.fetched_at,
             )
         )
-    return sorted(itens, key=lambda d: d.data, reverse=True)
+    return sorted(itens, key=lambda d: (d.data, d.trecho), reverse=True)
 
 
-def construir(fetcher: Fetcher, deputado_id: int, legislatura: int) -> Card:
+def deputados(fetcher: Fetcher, leg: Legislatura) -> list[tuple[dict, Cached]]:
+    """Todos os deputados que tomaram posse na legislatura, inclusive suplentes.
+
+    A lista repete o deputado uma vez por partido em que ele passou na legislatura; fica a
+    primeira linha, e partido/UF atuais vêm do histórico.
+    """
+    vistos: dict[int, tuple[dict, Cached]] = {}
+    params = {"idLegislatura": leg.numero, "ordem": "ASC", "ordenarPor": "id"}
+    for d, pagina in api.paginate(fetcher, "/deputados", params):
+        vistos.setdefault(d["id"], (d, pagina))
+    return list(vistos.values())
+
+
+def _ultimo(historico: list[dict], leg: Legislatura, *, com_situacao: bool = False) -> dict:
+    """Registro mais recente do histórico na legislatura (troca de partido também é registro)."""
+    da_leg = [
+        h
+        for h in historico
+        if h["idLegislatura"] == leg.numero and (h.get("situacao") or not com_situacao)
+    ]
+    return max(da_leg, key=lambda h: h["dataHora"], default={})
+
+
+def _gravar(path: Path, modelo: BaseModel | list) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = (
+        [m.model_dump(mode="json") for m in modelo]
+        if isinstance(modelo, list)
+        else modelo.model_dump(mode="json")
+    )
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
+
+
+def gravar(fetcher: Fetcher, legislatura: int, log=print) -> Path:
     leg = LEGISLATURAS[legislatura]
-    dep = str(deputado_id)
-    perfil = api.get(fetcher, f"/deputados/{dep}")
-    status = perfil.body["dados"]["ultimoStatus"]
-    historico = api.get(fetcher, f"/deputados/{dep}/historico").body["dados"]
-
     lote = Lote(fetcher, leg.anos())
     # Os dados vão até a última coleta, não até hoje; o build não depende do relógio.
     coletado_em = max(a.fetched_at for a in lote.arquivos("votacoes"))
     ate = datetime.fromisoformat(coletado_em).date()
-    periodos = periodos_exercicio(historico, leg, ate)
 
-    return Card(
-        id=f"camara-{dep}",
-        casa="camara",
-        id_oficial=dep,
-        nome=status["nomeEleitoral"] or status["nome"],
-        partido=status["siglaPartido"],
-        uf=status["siglaUf"],
-        foto_url=status.get("urlFoto"),
-        perfil={"source_url": perfil.url, "fetched_at": perfil.fetched_at},
-        mandato=Mandato(
-            legislatura=legislatura,
-            inicio=leg.inicio,
-            fim=leg.fim,
-            situacao_atual=status.get("situacao"),
-            condicao_eleitoral=status.get("condicaoEleitoral"),
-            periodos_exercicio=periodos,
-        ),
-        proposicoes=proposicoes(lote, dep, leg),
-        votacoes=votacoes(lote, dep, periodos),
-        presenca=presenca(lote, dep, periodos),
-        discursos=discursos(fetcher, dep, leg),
-        gastos=gastos(fetcher, dep, leg),
-        metodologia_versao=METODOLOGIA_VERSAO,
-        atualizado_em=coletado_em,
+    lista = deputados(fetcher, leg)
+    # Nome, partido e UF atuais saem do histórico, que é também a fonte do perfil na carta.
+    historicos = {
+        str(d["id"]): api.get(fetcher, f"/deputados/{d['id']}/historico") for d, _ in lista
+    }
+    periodos = {dep: periodos_exercicio(h.body["dados"], leg, ate) for dep, h in historicos.items()}
+    periodos_df = pl.DataFrame(
+        [
+            {"dep": dep, "inicio": p.inicio, "fim": p.fim}
+            for dep, ps in periodos.items()
+            for p in ps
+        ],
+        schema={"dep": pl.String, "inicio": pl.Date, "fim": pl.Date},
     )
 
+    props = proposicoes(lote, leg)
+    fontes_props = _Fontes(lote.arquivos("proposicoes") + lote.arquivos("proposicoesAutores"))
+    tabela, votos, votos_ano = votacoes(lote, periodos_df)
+    pres = presenca(lote, periodos_df)
+    cota = gastos(fetcher, leg)
+    votos_ano_por_dep = votos_ano.partition_by("dep", as_dict=True, include_key=False)
 
-def gravar(fetcher: Fetcher, deputado_id: int, legislatura: int) -> Path:
-    card = construir(fetcher, deputado_id, legislatura)
-    path = CARDS_DIR / str(legislatura) / f"{card.id}.json"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = card.model_dump(mode="json")
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return path
+    destino = CARDS_DIR / str(legislatura)
+    if destino.exists():
+        shutil.rmtree(destino)  # nada de carta velha de quem saiu da lista
+    indice: list[IndiceItem] = []
+    sem_exercicio = 0
+    sem_discursos = 0
+    for d, _ in lista:
+        dep = str(d["id"])
+        if not periodos[dep]:
+            sem_exercicio += 1
+            continue
+        historico = historicos[dep]
+        status = _ultimo(historico.body["dados"], leg, com_situacao=True)
+        atual = _ultimo(historico.body["dados"], leg)
+        card_id = f"camara-{dep}"
+        anos_votos = votos_ano_por_dep.get((dep,))
+        try:
+            falas = discursos(fetcher, dep, leg)
+        except RuntimeError:  # sem cache: a coleta falhou para este deputado
+            falas = None
+            sem_discursos += 1
+        card = Card(
+            id=card_id,
+            casa="camara",
+            id_oficial=dep,
+            nome=d["nome"],  # o histórico traz o nome em maiúsculas
+            partido=atual.get("siglaPartido") or d["siglaPartido"],
+            uf=atual.get("siglaUf") or d["siglaUf"],
+            foto_url=d.get("urlFoto"),
+            perfil=Fonte(source_url=historico.url, fetched_at=historico.fetched_at),
+            mandato=Mandato(
+                legislatura=legislatura,
+                inicio=leg.inicio,
+                fim=leg.fim,
+                situacao=status.get("situacao"),
+                condicao_eleitoral=status.get("condicaoEleitoral"),
+                periodos_exercicio=periodos[dep],
+            ),
+            proposicoes=resumo_proposicoes(props.get(dep, ProposicoesDep())),
+            votacoes=[]
+            if anos_votos is None
+            else [VotacoesAno(**r) for r in anos_votos.sort("ano").iter_rows(named=True)],
+            presenca=sorted(pres.get(dep, []), key=lambda p: p.ano),
+            discursos=None if falas is None else len(falas),
+            gastos=sorted(cota.get(dep, []), key=lambda g: g.ano),
+            metodologia_versao=METODOLOGIA_VERSAO,
+            atualizado_em=coletado_em,
+        )
+        _gravar(destino / f"{card_id}.json", card)
+        _gravar(
+            destino / "detalhe" / f"{card_id}.json",
+            Detalhe(
+                id=card_id,
+                fetched_at=fontes_props.fetched_at,
+                proposicao_url=URL_PROPOSICAO,
+                proposicoes=props.get(dep, ProposicoesDep()).normas,
+                outras_proposicoes=props.get(dep, ProposicoesDep()).outras,
+                outras_proposicoes_fontes=fontes_props.urls,
+                votos=votos.get(dep, []),
+                discursos=falas,
+            ),
+        )
+        indice.append(
+            IndiceItem(
+                id=card_id,
+                casa="camara",
+                nome=card.nome,
+                partido=card.partido,
+                uf=card.uf,
+                foto_url=card.foto_url,
+                em_exercicio=status.get("situacao") == "Exercício",
+            )
+        )
+
+    _gravar(destino / "votacoes.json", tabela)
+    _gravar(destino / "index.json", sorted(indice, key=lambda i: (i.nome, i.id)))
+    log(
+        f"{len(indice)} cartas; {sem_exercicio} deputados sem período de exercício; "
+        f"{sem_discursos} sem discursos coletados"
+    )
+    return destino

@@ -43,9 +43,9 @@ por ID:
 
 | Endpoint | Status | Observações |
 | --- | --- | --- |
-| `/deputados` | ✅ | 513 em exercício. Campos: `id`, `nome`, `siglaPartido`, `siglaUf`, `idLegislatura` (57), `urlFoto`, `email`. |
+| `/deputados` | ✅ | 513 em exercício. Com `idLegislatura=57` lista **todos que tomaram posse** (648 pessoas, inclusive suplentes), mas em **882 linhas**: uma por partido em que o deputado passou. Deduplicar por `id` e tirar partido/UF atuais do `/historico`. Campos: `id`, `nome`, `siglaPartido`, `siglaUf`, `idLegislatura` (57), `urlFoto`, `email`. |
 | `/deputados/{id}` | ✅ | Inclui **`cpf` em claro**: fazer hash na ingestão. `ultimoStatus` traz partido/UF atuais, `situacao`, `condicaoEleitoral`. |
-| `/deputados/{id}/historico` | ✅ | Mudanças de status, partido e mandato (16 registros para o deputado de referência). Útil para quem trocou de partido. |
+| `/deputados/{id}/historico` | ✅ | **Recusa `itens`** (HTTP 400), assim como `/eventos/{id}/deputados`. Mudanças de status, partido e mandato (16 registros para o deputado de referência). Útil para quem trocou de partido. |
 | `/deputados/{id}/despesas` | ⚠️ | Use `idLegislatura` (+ `ano`/`mes` opcionais). Sem `idLegislatura` volta vazio. Cada item tem `urlDocumento` (PDF da nota), que serve de `source_url`. `cnpjCpfFornecedor` pode ser CPF de pessoa física. |
 | `/deputados/{id}/discursos` | ✅ | Filtro por `dataInicio`/`dataFim` ou `idLegislatura`. Sem filtro, só os mais recentes. Vem com `transcricao` completa; `sumario`, `keywords` e `urlTexto` vêm `null`. 46 discursos do deputado de referência na legislatura 57. |
 | `/deputados/{id}/eventos` | ✅ | Eventos (sessões, reuniões) dos quais o deputado participou. |
@@ -178,14 +178,30 @@ O que as divergências mostraram, e as regras adotadas:
   `/proposicoes`, que também tem limite de 3 meses por consulta). O site conta outra coisa em
   2023/2024; seguimos os dados abertos.
 - **Votações: a carta mede voto registrado, não presença na sessão.** "Não votou" foi conferido por
-  amostra em `/votacoes/{id}/votos` (5 de 5 corretos). O deputado votou em 763 das 1.128 votações
+  amostra em `/votacoes/{id}/votos` (5 de 5 corretos). O deputado votou em 765 das 1.128 votações
   nominais em que estava em exercício; o site mostra quantas aconteceram nas sessões em que ele
   estava presente.
+- **Votação secreta** (ex.: escolha de ministro do TCU): todos os votantes aparecem com voto vazio,
+  na API e no lote. Conta como voto registrado, com valor "Não divulgado". Na Etapa 1 isso era
+  contado como "não votou" (763), o que estava errado.
 
-Pendências para a Etapa 2:
+## Etapa 2: Câmara inteira
 
-- **Tamanho:** a carta de um deputado tem ~630 KB, quase tudo na lista de votos. Para 513
-  deputados é preciso separar resumo (carta) e detalhe (carregado ao abrir a área).
+- **648 deputados** tomaram posse na legislatura 57 (512 em exercício na coleta, 100 suplentes que
+  já saíram, 24 vagas, 8 licenças, 4 convocados). Todos ganham carta; quem ficou poucos dias (ex.:
+  ministros que saíram logo após a posse) terá "dados insuficientes" na Etapa 5.
+- **Tipos de proposição:** só as propostas de norma (PEC, PLP, PL, PDL, PRC) vão item a item para
+  o detalhe. Os outros 200+ tipos (requerimentos, emendas, pareceres, expediente) viram contagem
+  por tipo. Um membro da Mesa chegou a 13.094 pareceres (PRL) como "autor principal", o que
+  inflaria a produção e deixaria o detalhe com 4,7 MB.
+- **`/deputados/{id}/discursos` fora do ar em 2026-11-02:** HTTP 504 em 100% das consultas,
+  inclusive por mês e com `itens=20`, enquanto o resto da API respondia em menos de 1 s. A carta
+  marca discursos como não coletados (`null`, nunca 0) e um novo `pnpm fetch` completa só o que
+  falta.
+
+Na Etapa 2 a carta também foi separada em resumo e detalhe (ver `packages/etl/src/etl/models.py`): a
+lista de votos de 630 KB virou pares `[id_votacao, voto]` e as votações ficam num arquivo
+compartilhado por todos os deputados.
 
 ## Impacto no modelo de dados
 

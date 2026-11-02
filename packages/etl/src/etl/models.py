@@ -1,7 +1,13 @@
 """Formato publicado em `data/cards/{legislatura}/`. Nada aqui é dado pessoal sensível.
 
-Toda informação exibível carrega `source_url` + `fetched_at` (princípio 1). Na Etapa 1 a carta
-traz só fatos coletados; as notas por área chegam na Etapa 5 e, até lá, `areas` fica vazio.
+Toda informação exibível carrega `source_url` + `fetched_at` (princípio 1). As notas por área
+chegam na Etapa 5; até lá, `areas` fica vazio e a carta traz só fatos coletados.
+
+Arquivos por legislatura:
+- `index.json`: lista leve para a home (busca e filtros).
+- `{id}.json`: a carta (resumo), carregada ao abrir o parlamentar.
+- `detalhe/{id}.json`: listas longas (proposições, votos, discursos), carregadas sob demanda.
+- `votacoes.json`: votações nominais da casa, compartilhadas por todos os detalhes.
 """
 
 from datetime import date
@@ -28,44 +34,27 @@ class Mandato(Modelo):
     legislatura: int
     inicio: date
     fim: date
-    situacao_atual: str | None
+    situacao: str | None
     condicao_eleitoral: str | None
     periodos_exercicio: list[Periodo]
 
 
-class Proposicao(Fonte):
-    id_oficial: str
-    sigla_tipo: str
-    numero: str
-    ano: str
-    ementa: str
-    data_apresentacao: date | None
-    autor_principal: bool
-    temas: list[str]
-    situacao: str | None
-
-
 class ResumoProposicoes(Modelo):
+    """Propostas de norma (PEC, PLP, PL, PDL, PRC) e, à parte, o total dos demais tipos."""
+
     autoria_principal: int
     coautoria: int
     por_tipo_principal: dict[str, int]
-    itens: list[Proposicao]
+    outras_autoria_principal: int
+    outras_coautoria: int
 
 
-class Voto(Fonte):
-    id_votacao: str
-    data: date
-    descricao: str
-    voto: str
+class VotacoesAno(Modelo):
+    """Votações nominais em plenário no ano, durante os períodos em exercício."""
 
-
-class ResumoVotacoes(Modelo):
-    """Votações nominais em plenário durante os períodos em exercício."""
-
+    ano: int
     nominais_em_exercicio: int
     votou: int
-    nao_votou: int
-    itens: list[Voto]
 
 
 class PresencaAno(Fonte):
@@ -80,13 +69,6 @@ class PresencaAno(Fonte):
     presentes: int
     dias_com_sessao: int
     dias_presente: int
-
-
-class Discurso(Fonte):
-    data: date
-    tipo: str | None
-    fase: str | None
-    trecho: str
 
 
 class GastoAno(Fonte):
@@ -107,10 +89,75 @@ class Card(Modelo):
     perfil: Fonte
     mandato: Mandato
     proposicoes: ResumoProposicoes
-    votacoes: ResumoVotacoes
+    votacoes: list[VotacoesAno]
     presenca: list[PresencaAno]
-    discursos: list[Discurso]
+    # None = não coletado (a API falhou), diferente de 0 discursos.
+    discursos: int | None
     gastos: list[GastoAno]
     areas: list[dict] = []
     metodologia_versao: str
     atualizado_em: str
+
+
+class IndiceItem(Modelo):
+    id: str
+    casa: Literal["camara", "senado"]
+    nome: str
+    partido: str
+    uf: str
+    foto_url: str | None
+    em_exercicio: bool
+
+
+class Proposicao(Modelo):
+    """Fonte: `Detalhe.proposicao_url` com o `id_oficial`; coleta em `Detalhe.fetched_at`."""
+
+    id_oficial: str
+    sigla_tipo: str
+    numero: str
+    ano: str
+    ementa: str
+    data_apresentacao: date | None
+    autor_principal: bool
+    temas: list[str]
+    situacao: str | None
+
+
+class Discurso(Fonte):
+    data: date
+    tipo: str | None
+    fase: str | None
+    trecho: str
+
+
+class OutrasProposicoes(Modelo):
+    """Tipos que não são proposta de norma: requerimentos, emendas, pareceres, expediente."""
+
+    sigla_tipo: str
+    descricao: str
+    autoria_principal: int
+    coautoria: int
+
+
+class Detalhe(Modelo):
+    id: str
+    fetched_at: str
+    proposicao_url: str
+    proposicoes: list[Proposicao]
+    outras_proposicoes: list[OutrasProposicoes]
+    # Os arquivos em lote de onde saem as contagens de `outras_proposicoes`.
+    outras_proposicoes_fontes: list[str]
+    # [id_votacao, voto]: a descrição e a fonte de cada votação ficam em `votacoes.json`.
+    votos: list[tuple[str, str]]
+    discursos: list[Discurso] | None
+
+
+class Votacao(Modelo):
+    data: date
+    descricao: str
+
+
+class Votacoes(Fonte):
+    """`source_url` é o modelo da URL oficial de cada votação: troque `{id}` pelo ID."""
+
+    itens: dict[str, Votacao]
