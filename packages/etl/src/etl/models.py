@@ -58,11 +58,16 @@ class VotacoesAno(Modelo):
 
 
 class PresencaAno(Fonte):
-    """Sessões deliberativas do plenário no ano, durante os períodos em exercício.
+    """Sessões do plenário no ano, durante os períodos em exercício.
 
-    `sessoes` conta só as que têm lista de presença publicada; as outras vão em `sessoes_sem_lista`.
+    `base` diz de onde vem a presença:
+    - `lista_presenca` (Câmara): sessões deliberativas com lista de presença publicada; as sem
+      lista vão em `sessoes_sem_lista` e ficam fora da conta;
+    - `votacoes_nominais` (Senado, que não publica lista por sessão): só as sessões que tiveram
+      votação nominal, e presente é quem votou ou registrou presença nelas.
     """
 
+    base: Literal["lista_presenca", "votacoes_nominais"]
     ano: int
     sessoes: int
     sessoes_sem_lista: int
@@ -75,7 +80,7 @@ class GastoAno(Fonte):
     ano: int
     total: float
     mediana_casa: float
-    deputados_na_mediana: int
+    parlamentares_na_mediana: int
 
 
 class Card(Modelo):
@@ -155,9 +160,12 @@ class Detalhe(Modelo):
 class Votacao(Modelo):
     data: date
     descricao: str
+    # Quando a fonte não segue o modelo de `Votacoes.source_url` (Senado: URL por sessão).
+    source_url: str | None = None
 
 
 class Votacoes(Fonte):
-    """`source_url` é o modelo da URL oficial de cada votação: troque `{id}` pelo ID."""
+    """`source_url` é o modelo da URL oficial de cada votação (troque `{id}` pelo ID), a menos
+    que o item traga a sua própria."""
 
     itens: dict[str, Votacao]

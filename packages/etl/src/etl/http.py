@@ -22,6 +22,10 @@ from etl.config import RAW_DIR, USER_AGENT
 RETRY_STATUS = {429, 500, 502, 503, 504}
 
 
+class SemCache(RuntimeError):
+    """Modo offline (build) e a resposta não está em `data/raw/`: a coleta não chegou lá."""
+
+
 @dataclass(frozen=True)
 class Cached:
     """Corpo de uma resposta e de onde/quando veio."""
@@ -100,7 +104,7 @@ class Fetcher:
 
     def _send(self, url: str, *, stream_to: Path | None = None) -> httpx.Response | None:
         if self.offline:
-            raise RuntimeError(f"modo offline e sem cache para {url}")
+            raise SemCache(f"modo offline e sem cache para {url}")
         last_error: Exception | None = None
         for attempt in range(1, self.max_attempts + 1):
             self._pace()

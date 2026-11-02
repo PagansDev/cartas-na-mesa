@@ -4,19 +4,17 @@ Os arquivos em lote são lidos uma vez e agregados por deputado. As notas por á
 dependem da casa inteira, porque são percentis dentro da mesma casa e legislatura.
 """
 
-import json
-import shutil
 from collections import defaultdict
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
 import polars as pl
-from pydantic import BaseModel
 
 from etl.camara import api, arquivos
-from etl.config import CARDS_DIR, LEGISLATURAS, Legislatura
-from etl.http import Cached, Fetcher
+from etl.config import LEGISLATURAS, Legislatura
+from etl.http import Cached, Fetcher, SemCache
 from etl.models import (
     Card,
     Detalhe,
@@ -34,6 +32,7 @@ from etl.models import (
     Votacoes,
     VotacoesAno,
 )
+from etl.saida import gravar_json
 
 METODOLOGIA_VERSAO = "0.2-etapa2"
 # Propostas de norma: emenda constitucional, lei complementar, lei, decreto legislativo e
@@ -311,7 +310,13 @@ def presenca(lote: Lote, periodos: pl.DataFrame) -> dict[str, list[PresencaAno]]
         )
         for r in agg.iter_rows(named=True):
             por_dep[r.pop("dep")].append(
-                PresencaAno(ano=ano, source_url=pres.url, fetched_at=pres.fetched_at, **r)
+                PresencaAno(
+                    base="lista_presenca",
+                    ano=ano,
+                    source_url=pres.url,
+                    fetched_at=pres.fetched_at,
+                    **r,
+                )
             )
     return por_dep
 
@@ -345,7 +350,7 @@ def gastos(fetcher: Fetcher, leg: Legislatura) -> dict[str, list[GastoAno]]:
                     ano=ano,
                     total=round(total, 2),
                     mediana_casa=mediana,
-                    deputados_na_mediana=totais.height,
+                    parlamentares_na_mediana=totais.height,
                     source_url=cota.url,
                     fetched_at=cota.fetched_at,
                 )
@@ -395,17 +400,10 @@ def _ultimo(historico: list[dict], leg: Legislatura, *, com_situacao: bool = Fal
     return max(da_leg, key=lambda h: h["dataHora"], default={})
 
 
-def _gravar(path: Path, modelo: BaseModel | list) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = (
-        [m.model_dump(mode="json") for m in modelo]
-        if isinstance(modelo, list)
-        else modelo.model_dump(mode="json")
-    )
-    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
-
-
-def gravar(fetcher: Fetcher, legislatura: int, log=print) -> Path:
+def gravar(
+    fetcher: Fetcher, legislatura: int, destino: Path, log=print
+) -> tuple[list[IndiceItem], int]:
+    """Grava as cartas e devolve o índice e quantos deputados têm pendência de coleta."""
     leg = LEGISLATURAS[legislatura]
     lote = Lote(fetcher, leg.anos())
     # Os dados vão até a última coleta, não até hoje; o build não depende do relógio.
@@ -414,9 +412,13 @@ def gravar(fetcher: Fetcher, legislatura: int, log=print) -> Path:
 
     lista = deputados(fetcher, leg)
     # Nome, partido e UF atuais saem do histórico, que é também a fonte do perfil na carta.
-    historicos = {
-        str(d["id"]): api.get(fetcher, f"/deputados/{d['id']}/historico") for d, _ in lista
-    }
+    historicos = {}
+    for d, _ in lista:
+        # Sem histórico não há período de exercício: o deputado fica pendente.
+        with suppress(SemCache):
+            historicos[str(d["id"])] = api.get(fetcher, f"/deputados/{d['id']}/historico")
+    sem_historico = len(lista) - len(historicos)
+    lista = [(d, p) for d, p in lista if str(d["id"]) in historicos]
     periodos = {dep: periodos_exercicio(h.body["dados"], leg, ate) for dep, h in historicos.items()}
     periodos_df = pl.DataFrame(
         [
@@ -434,9 +436,6 @@ def gravar(fetcher: Fetcher, legislatura: int, log=print) -> Path:
     cota = gastos(fetcher, leg)
     votos_ano_por_dep = votos_ano.partition_by("dep", as_dict=True, include_key=False)
 
-    destino = CARDS_DIR / str(legislatura)
-    if destino.exists():
-        shutil.rmtree(destino)  # nada de carta velha de quem saiu da lista
     indice: list[IndiceItem] = []
     sem_exercicio = 0
     sem_discursos = 0
@@ -452,7 +451,7 @@ def gravar(fetcher: Fetcher, legislatura: int, log=print) -> Path:
         anos_votos = votos_ano_por_dep.get((dep,))
         try:
             falas = discursos(fetcher, dep, leg)
-        except RuntimeError:  # sem cache: a coleta falhou para este deputado
+        except SemCache:  # a coleta falhou para este deputado
             falas = None
             sem_discursos += 1
         card = Card(
@@ -482,8 +481,8 @@ def gravar(fetcher: Fetcher, legislatura: int, log=print) -> Path:
             metodologia_versao=METODOLOGIA_VERSAO,
             atualizado_em=coletado_em,
         )
-        _gravar(destino / f"{card_id}.json", card)
-        _gravar(
+        gravar_json(destino / f"{card_id}.json", card)
+        gravar_json(
             destino / "detalhe" / f"{card_id}.json",
             Detalhe(
                 id=card_id,
@@ -508,10 +507,9 @@ def gravar(fetcher: Fetcher, legislatura: int, log=print) -> Path:
             )
         )
 
-    _gravar(destino / "votacoes.json", tabela)
-    _gravar(destino / "index.json", sorted(indice, key=lambda i: (i.nome, i.id)))
+    gravar_json(destino / "votacoes-camara.json", tabela)
     log(
-        f"{len(indice)} cartas; {sem_exercicio} deputados sem período de exercício; "
-        f"{sem_discursos} sem discursos coletados"
+        f"câmara: {len(indice)} cartas; {sem_exercicio} sem período de exercício; "
+        f"{sem_historico} sem histórico e {sem_discursos} sem discursos coletados"
     )
-    return destino
+    return indice, sem_historico + sem_discursos

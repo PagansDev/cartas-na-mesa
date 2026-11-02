@@ -47,7 +47,7 @@ def test_gastos_seguem_a_regra_da_pagina_oficial(monkeypatch):
     (ano,) = por_dep["141464"]
     assert ano.ano == 2025
     assert ano.total == pytest.approx(37048.18)
-    assert ano.deputados_na_mediana == 2
+    assert ano.parlamentares_na_mediana == 2
     assert ano.mediana_casa == pytest.approx((37048.18 + por_dep["204495"][0].total) / 2)
     assert ano.source_url == fixture.url
 

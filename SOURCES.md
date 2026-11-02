@@ -203,6 +203,28 @@ Na Etapa 2 a carta também foi separada em resumo e detalhe (ver `packages/etl/s
 lista de votos de 630 KB virou pares `[id_votacao, voto]` e as votações ficam num arquivo
 compartilhado por todos os deputados.
 
+## Etapa 3: Senado
+
+- **106 senadores** tiveram exercício na legislatura 57 (81 em exercício na coleta). A lista
+  `/senador/lista/legislatura/57` traz 245 nomes, porque inclui suplentes que nunca assumiram; os
+  períodos de exercício vêm de `/senador/{codigo}/mandatos` → `Exercicios`, que vira objeto quando
+  é único (XML convertido). Um senador pode ter dois mandatos cobrindo a mesma legislatura.
+- **`/votacao` e `/senador/{codigo}/discursos` aceitam no máximo 1 ano por consulta** (HTTP 400
+  com `Limite o período a 1 ano`). A coleta usa uma janela por ano civil, até 31/12 mesmo no ano
+  corrente, para a URL (e o cache) ser estável.
+- **Votação secreta é maioria em 2025** (72 de 128, quase todas indicações de autoridades): o voto
+  vem como `Votou`. Contam como voto registrado: `Sim`, `Não`, `Abstenção`, `Votou` e
+  `Presidente (art. 51 RISF)`. `P-NRV` (presente, não registrou voto) conta como presença. `AP`,
+  `MIS`, `LS`, `LP`, `NCom` são ausências, com o motivo guardado no detalhe.
+- **Presença:** o Senado não publica lista de presença por sessão (nada na OpenAPI). A carta usa as
+  sessões com votação nominal e marca `base: "votacoes_nominais"`; na Câmara é `lista_presenca`.
+- **Autor principal:** primeiro nome do campo `autoria` da lista `/processo`, comparado sem acento
+  com o `NomeParlamentar`. Evita uma consulta a `/processo/{id}` por proposição.
+- **Tema das proposições** só existe em `/processo/{id}`; fica para a Etapa 5.
+- **Conferência:** CEAPS do senador de referência bate ao centavo com o Portal da Transparência
+  do Senado (`www6g.senado.leg.br/transparencia/sen/825/?ano=`): R$ 387.045,71 (2024) e
+  R$ 432.274,08 (2025).
+
 ## Impacto no modelo de dados
 
 - **`votes.voto = ausente`:** no Senado vem explícito, com motivo. Na Câmara precisa ser

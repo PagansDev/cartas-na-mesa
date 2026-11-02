@@ -3,7 +3,7 @@
 - `fetch`: baixa para `data/raw/` (rede).
 - `build`: lê só `data/raw/` (nunca a rede) e grava `data/cards/{legislatura}/`.
 
-Etapa 2: todos os deputados da legislatura escolhida.
+Câmara e Senado, todos os parlamentares da legislatura escolhida.
 """
 
 import argparse
@@ -15,6 +15,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="etl")
     parser.add_argument("command", choices=("fetch", "build"))
     parser.add_argument("--legislatura", type=int, default=57, choices=sorted(LEGISLATURAS))
+    parser.add_argument(
+        "--estrito",
+        action="store_true",
+        help="build falha se faltar algum dado coletado (para a publicação automática)",
+    )
     args = parser.parse_args(argv)
 
     from etl.http import Fetcher
@@ -32,15 +37,18 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
 
-    from etl.camara import cartas
+    from etl import build
 
     if not any(RAW_DIR.glob("*/*")):
         # Clone novo ou CI sem coleta: não há o que construir, e o site segue com os mocks.
         print("etl build: data/raw/ vazio, nada a construir (rode `pnpm fetch` antes)")
         return 0
     with Fetcher(offline=True) as fetcher:
-        path = cartas.gravar(fetcher, args.legislatura)
+        path, pendencias = build.construir(fetcher, args.legislatura)
     print(f"etl build: {path}")
+    if pendencias:
+        print(f"etl build: AVISO, {pendencias} pendências de coleta; rode `pnpm fetch` e de novo")
+        return 1 if args.estrito else 0
     return 0
 
 

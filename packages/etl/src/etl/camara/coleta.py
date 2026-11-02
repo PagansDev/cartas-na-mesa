@@ -3,12 +3,10 @@
 Arquivos em lote cobrem a casa inteira por ano; a API completa o que só existe por deputado.
 """
 
-import threading
-from concurrent.futures import ThreadPoolExecutor
-
 from etl.camara import api, arquivos
 from etl.config import LEGISLATURAS
 from etl.http import Fetcher
+from etl.paralelo import em_paralelo
 
 CONJUNTOS = [
     "proposicoes",
@@ -32,40 +30,6 @@ def coletar_lote(fetcher: Fetcher, legislatura: int, log=print) -> None:
     api.get(fetcher, "/referencias/proposicoes/codTema")
 
 
-def _em_paralelo(nome: str, fn, ids: list[int], log, workers: int, desistir_apos: int) -> list[int]:
-    """Roda `fn` para cada deputado; falha em um não derruba os outros.
-
-    Se `desistir_apos` falhas seguidas acontecerem, o endpoint provavelmente está fora do ar:
-    o resto é pulado em vez de gastar minutos de retries por deputado. Devolve quem faltou.
-    """
-    falhas: list[int] = []
-    seguidas = 0
-    lock = threading.Lock()
-
-    def um(dep: int) -> None:
-        nonlocal seguidas
-        if seguidas >= desistir_apos:
-            with lock:
-                falhas.append(dep)
-            return
-        try:
-            fn(dep)
-        except Exception as e:  # noqa: BLE001 - qualquer falha vira pendência, não aborto
-            with lock:
-                falhas.append(dep)
-                seguidas += 1
-            log(f"{nome} {dep}: {e}")
-        else:
-            with lock:
-                seguidas = 0
-
-    with ThreadPoolExecutor(workers) as pool:
-        for i, _ in enumerate(pool.map(um, ids), 1):
-            if i % 100 == 0 or i == len(ids):
-                log(f"{nome}: {i}/{len(ids)} ({len(falhas)} pendentes)")
-    return sorted(falhas)
-
-
 def coletar_deputados(fetcher: Fetcher, legislatura: int, log=print, workers: int = 4) -> list[int]:
     """Histórico e discursos de cada deputado da legislatura (só existem na API).
 
@@ -87,6 +51,6 @@ def coletar_deputados(fetcher: Fetcher, legislatura: int, log=print, workers: in
         for _ in api.paginate(fetcher, f"/deputados/{dep}/discursos", params):
             pass
 
-    pendentes = _em_paralelo("historico", historico, ids, log, workers, desistir_apos=20)
-    pendentes += _em_paralelo("discursos", discursos, ids, log, workers, desistir_apos=8)
+    pendentes = em_paralelo("historico", historico, ids, log, workers, desistir_apos=20)
+    pendentes += em_paralelo("discursos", discursos, ids, log, workers, desistir_apos=8)
     return sorted(set(pendentes))
