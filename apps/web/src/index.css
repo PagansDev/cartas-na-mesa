@@ -1,0 +1,249 @@
+@import 'tailwindcss';
+
+/*
+ * Tema "lúdico moderno": mesa escura com brilhos, cartas holográficas, peças com contorno e
+ * sombra de botão de jogo, cores vivas por área. Regras do HANDSOFF que valem aqui:
+ * - nenhuma cor ligada a partido, e nada de vermelho/azul como destaque;
+ * - a moldura é a mesma para todas as cartas (nada de "raridade" ligada ao score);
+ * - a cor de cada área é fixa (identifica a área, não diz se a nota é boa ou ruim);
+ * - "dados insuficientes" é listrado, nunca uma barra vazia.
+ * `edge` é o contorno das peças e também o texto sobre fundos vivos (sol, cores das áreas).
+ */
+@theme {
+  --color-paper: #120e22;
+  --color-card: #1c1730;
+  --color-ink: #f3efff;
+  --color-muted: #b3aacd;
+  --color-line: #3a3158;
+  --color-track: #2a2148;
+  --color-accent: #a58bff;
+  --color-accent-soft: #2a2148;
+  --color-sun: #ffd23f;
+  --color-grape: #6d4cf0;
+  --color-edge: #0a0714;
+
+  --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Lilita One', 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --animate-deal: deal 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  --animate-flip-in: flip-in 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  --animate-pop: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --animate-wobble: wobble 2.4s ease-in-out infinite;
+
+  @keyframes deal {
+    from {
+      opacity: 0;
+      transform: translateY(-60px) rotate(-12deg) scale(0.7);
+    }
+  }
+  @keyframes flip-in {
+    from {
+      opacity: 0.4;
+      transform: perspective(900px) rotateY(110deg) scale(0.85);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6) rotate(-6deg);
+    }
+  }
+  @keyframes wobble {
+    0%,
+    100% {
+      transform: rotate(-6deg) scale(1);
+    }
+    50% {
+      transform: rotate(6deg) scale(1.06);
+    }
+  }
+}
+
+body {
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.05) 1.5px, transparent 1.5px),
+    radial-gradient(ellipse 70% 45% at 50% -5%, rgb(109 76 240 / 0.45), transparent 70%),
+    radial-gradient(circle at 95% 40%, rgb(243 154 230 / 0.14), transparent 30%),
+    radial-gradient(circle at 5% 85%, rgb(95 216 204 / 0.14), transparent 30%);
+  background-size:
+    22px 22px,
+    100% 100%,
+    100% 100%,
+    100% 100%;
+  background-attachment: fixed;
+  color: var(--color-ink);
+  color-scheme: dark;
+}
+
+/* Peça de jogo: contorno escuro, "degrau" embaixo e sombra suave. */
+@utility toy {
+  border: 2px solid var(--color-edge);
+  box-shadow:
+    0 5px 0 var(--color-edge),
+    0 14px 30px rgb(0 0 0 / 0.45),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+@utility toy-sm {
+  border: 2px solid var(--color-edge);
+  box-shadow: 0 3px 0 var(--color-edge);
+}
+
+/* Botão de jogo: brilho em cima, sobe no hover e afunda no clique. */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 2px solid var(--color-edge);
+  border-radius: 0.85rem;
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.22), transparent 55%);
+  box-shadow:
+    0 4px 0 var(--color-edge),
+    inset 0 1px 0 rgb(255 255 255 / 0.25);
+  padding: 0.4rem 0.9rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    filter 0.12s ease;
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow:
+      0 5px 0 var(--color-edge),
+      inset 0 1px 0 rgb(255 255 255 / 0.25);
+    filter: brightness(1.08);
+  }
+  &:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--color-edge);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* Moldura holográfica, idêntica para todas as cartas. */
+.card-frame {
+  background:
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.12) 0 4px, transparent 4px 10px),
+    conic-gradient(
+      from 200deg at 30% 20%,
+      #8e72ff,
+      #5fd8cc,
+      #f39ae6,
+      #ffd23f,
+      #8e72ff
+    );
+}
+
+/* Miolo da carta: escuro com um reflexo no topo. */
+.card-inner {
+  background:
+    radial-gradient(circle at 20% 0%, rgb(255 255 255 / 0.08), transparent 45%),
+    linear-gradient(180deg, #221c3a 0%, #17132a 100%);
+}
+
+/* Janela de "arte": noite com confete brilhante. */
+.card-art {
+  background-color: #241d44;
+  background-image:
+    radial-gradient(circle at 12% 20%, #ffc93c 0 4px, transparent 5px),
+    radial-gradient(circle at 85% 75%, #6fdc9f 0 5px, transparent 6px),
+    radial-gradient(circle at 70% 15%, #ff9ebb 0 3px, transparent 4px),
+    radial-gradient(circle at 25% 80%, #5fd8cc 0 3px, transparent 4px),
+    radial-gradient(circle at 50% 50%, rgb(165 139 255 / 0.45), transparent 60%),
+    radial-gradient(rgb(255 255 255 / 0.1) 1.5px, transparent 1.5px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    12px 12px;
+}
+
+/* Verso da carta: pontos dourados e lilases sobre a noite. */
+.card-back {
+  background-color: #241d44;
+  background-image:
+    radial-gradient(circle at 50% 40%, rgb(109 76 240 / 0.6), transparent 60%),
+    radial-gradient(rgb(165 139 255 / 0.35) 2px, transparent 2px),
+    radial-gradient(rgb(255 210 63 / 0.45) 2px, transparent 2px);
+  background-size:
+    100% 100%,
+    18px 18px,
+    18px 18px;
+  background-position:
+    0 0,
+    0 0,
+    9px 9px;
+}
+
+/* Inclinação 3D + reflexo que segue o mouse (variáveis setadas no HoloFrame). */
+.holo {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+  border-radius: 1.25rem;
+}
+.holo[data-active='true'] {
+  transition: transform 0.08s linear;
+}
+.holo-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  mix-blend-mode: color-dodge;
+  background:
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.35), transparent 45%),
+    linear-gradient(
+      115deg,
+      transparent 20%,
+      rgb(255 214 120 / 0.3) 36%,
+      rgb(170 240 200 / 0.26) 46%,
+      rgb(210 175 255 / 0.3) 56%,
+      transparent 72%
+    );
+  background-size:
+    100% 100%,
+    250% 250%;
+  background-position:
+    center,
+    var(--mx, 50%) var(--my, 50%);
+}
+.holo[data-active='true'] .holo-shine {
+  opacity: 0.55;
+}
+
+/* "Dados insuficientes": listrado, distinto de nota baixa. */
+.hatch {
+  background-image: repeating-linear-gradient(135deg, #3a3158 0 5px, #1c1730 5px 10px);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo {
+    transform: none !important;
+    transition: none;
+  }
+  .holo-shine {
+    display: none;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

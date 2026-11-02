@@ -13,7 +13,7 @@ data/cards/      JSON por parlamentar gerado pelo ETL
 
 ## Pré-requisitos
 
-- Node.js >= 22.12
+- Node.js >= 22.22
 - pnpm 12
 - Python 3.12 (o uv instala se não houver)
 - [uv](https://docs.astral.sh/uv/)
