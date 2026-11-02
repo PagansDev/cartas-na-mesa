@@ -18,7 +18,8 @@ por ID:
    Substitutos: `/processo?codigoParlamentarAutor=` e `/votacao?codigoParlamentar=`.
 2. **Câmara, despesas:** `/deputados/{id}/despesas?ano=2025` devolve **0 registros** sem erro.
    O filtro `ano` só funciona junto com `idLegislatura` (`?idLegislatura=57&ano=2025`).
-3. **Câmara, votações:** `/votacoes` não aceita intervalo maior que **3 meses** (HTTP 400).
+3. **Câmara, votações e proposições:** `/votacoes` e `/proposicoes` não aceitam intervalo de datas
+   maior que **3 meses** (HTTP 400).
 4. **Senado, despesas:** a cota parlamentar (CEAPS) não está na API legislativa, e sim na API
    administrativa, em `adm.senado.gov.br`.
 5. **Ausência em votação não tem o mesmo formato nas duas casas** (ver "Impacto no modelo de dados").
@@ -141,6 +142,51 @@ ambíguos.
 diversos (até documentação faltando), então **não pode ser lido como inelegibilidade**. Pelo
 princípio 2, inelegibilidade e condenações seguem por curadoria manual com link para a decisão.
 
+## Etapa 1: conferência com o site oficial
+
+Carta do deputado de referência (`141464`, legislatura 57), gerada por `pnpm fetch && pnpm build`
+e comparada em 2026-11-02 com `https://www.camara.leg.br/deputados/141464?ano={ano}`.
+
+| Número | Ano | ETL | Site oficial | |
+| --- | --- | --- | --- | --- |
+| Discursos em plenário | 2023 / 2024 / 2025 / 2026 | 12 / 8 / 17 / 9 | 12 / 8 / 17 / 9 | ✅ |
+| Dias com sessão deliberativa (com e sem lista de presença)¹ | 2023 / 2024 / 2025 / 2026 | 115 / 87 / 121 / 74 | 115 / 87 / 121 / 74 | ✅ |
+| Proposições de autoria (com coautoria) | 2025 / 2026 | 163 / 34 | 163 / 34 | ✅ |
+| Cota parlamentar | 2023 | R$ 499.581,11 | R$ 499.581,11 | ✅ |
+| Cota parlamentar, por mês | jan, fev, mar, mai, dez/2025 | 37.048,18 · 95.826,56 · 41.979,45 · 44.180,39 · 34.605,00 | idem | ✅ |
+| Proposições de autoria (com coautoria) | 2023 / 2024 | 110 / 46 | 120 / 50 | ⚠️ |
+| Cota parlamentar | 2024 / 2025 / 2026 | 572.314 / 531.264 / 280.431 | 565.854 / 565.743 / 367.951 | ⚠️ |
+| Dias presente em plenário | 2023 / 2024 / 2025 / 2026 | 106 / 83 / 112 / 69 | 108 / 84 / 117 / 70 | ⚠️ |
+| Votações nominais em plenário | 2023 / 2024 / 2025 / 2026 | 288 / 267 / 406 / 126² | 290 / 268 / 410 / 128 | ⚠️ |
+
+¹ Presentes + ausências justificadas + não justificadas, no site. ² Votações nominais em sessões
+em que o deputado estava presente, que é o que o site conta. A carta usa outra métrica (abaixo).
+
+O que as divergências mostraram, e as regras adotadas:
+
+- **Cota: somar `vlrDocumento - vlrGlosa` por `numAno`/`numMes`, nunca `vlrLiquido`.** As linhas
+  de "complementação do auxílio-moradia" têm `vlrLiquido` negativo (−R$ 4.047/mês para o deputado
+  de referência), e a página oficial não as desconta. Com essa regra, 2023 e cinco meses de 2025
+  batem ao centavo. Filtrar também `codLegislatura`, porque o arquivo de 2023 traz janeiro da
+  legislatura 56. A diferença que sobra (ago–nov/2025, 2024 e 2026) **não tem explicação ainda**:
+  a página mostra valores maiores do que o arquivo baixado depois dela.
+- **Presença: sessão sem lista de presença fica fora da conta.** Algumas sessões deliberativas
+  não têm lista publicada, nem no lote nem em `/eventos/{id}/deputados` (7 em 2025). Contá-las como
+  falta seria tratar ausência de dado como zero. O site usa o registro de frequência da Casa, que
+  não está nos dados abertos e inclui ausências justificadas; por isso fica 1 a 5 dias acima.
+- **Proposições: a API e o lote concordam entre si** (110 e 46, conferido trimestre a trimestre em
+  `/proposicoes`, que também tem limite de 3 meses por consulta). O site conta outra coisa em
+  2023/2024; seguimos os dados abertos.
+- **Votações: a carta mede voto registrado, não presença na sessão.** "Não votou" foi conferido por
+  amostra em `/votacoes/{id}/votos` (5 de 5 corretos). O deputado votou em 763 das 1.128 votações
+  nominais em que estava em exercício; o site mostra quantas aconteceram nas sessões em que ele
+  estava presente.
+
+Pendências para a Etapa 2:
+
+- **Tamanho:** a carta de um deputado tem ~630 KB, quase tudo na lista de votos. Para 513
+  deputados é preciso separar resumo (carta) e detalhe (carregado ao abrir a área).
+
 ## Impacto no modelo de dados
 
 - **`votes.voto = ausente`:** no Senado vem explícito, com motivo. Na Câmara precisa ser
@@ -159,10 +205,9 @@ princípio 2, inelegibilidade e condenações seguem por curadoria manual com li
 
 ## Pontos em aberto
 
-- **Transição de legislatura.** As eleições de outubro de 2026 já aconteceram e a legislatura
-  58 (2027–2031) começa em **01/02/2027**. O deputado de referência saiu como **suplente** em 2026.
-  O MVP precisa decidir: publicar a legislatura 57 como retrato fechado, preparar a 58 desde já,
-  ou as duas. Isso também pesa no risco de "período eleitoral" do HANDSOFF.
+- ~~**Transição de legislatura.**~~ Decidido em 2026-11-01: cobrir **as duas**. A 57 como retrato
+  fechado e a 58 à medida que os dados chegarem. As cartas são geradas por legislatura
+  (`data/cards/{legislatura}/`), porque a normalização por percentil é por casa e legislatura.
 - **Senadores x TSE sem CPF:** definir a regra de desempate e a revisão manual.
 - **Volume de discursos para o LLM:** Senado ~135/ano por senador ativo, Câmara ~17/ano no
   deputado de referência. Estimar custo antes da Etapa 5.

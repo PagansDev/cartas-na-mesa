@@ -30,3 +30,6 @@ build/
 # Data: raw API responses are a local cache, never committed
 data/raw/*
 !data/raw/.gitkeep
+# Generated cards are build output (published by CI, not versioned)
+data/cards/*
+!data/cards/.gitkeep

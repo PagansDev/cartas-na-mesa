@@ -3,7 +3,11 @@ name = "etl"
 version = "0.1.0"
 description = "Coleta, normalização e cálculo das cartas dos parlamentares a partir de dados oficiais."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "httpx>=0.28.1",
+    "polars>=2.1.0",
+    "pydantic>=2.14.2",
+]
 
 [project.scripts]
 etl = "etl.__main__:main"
